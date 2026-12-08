@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>本土牌桌闯关模拟器 · 小白零黑话实战游戏</title>
+<style>
+:root {
+  --bg-main: #0b1116;
+  --bg-panel: #131d26;
+  --bg-panel-2: #192633;
+  --border-col: rgba(255, 255, 255, 0.11);
+  --txt-main: #f3f6f9;
+  --txt-muted: #9bb0c2;
+  --gold: #f5b942;
+  --gold-soft: rgba(245, 185, 66, 0.18);
+  --green-win: #22c55e;
+  --red-danger: #ef4444;
+  --blue-act: #3b82f6;
+}
+body.light-theme {
+  --bg-main: #f3f5f8;
+  --bg-panel: #ffffff;
+  --bg-panel-2: #e9eff5;
+  --border-col: rgba(15, 23, 42, 0.14);
+  --txt-main: #0f172a;
+  --txt-muted: #475569;
+  --gold: #c9860b;
+  --gold-soft: rgba(201, 134, 11, 0.14);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 0;
+  background: var(--bg-main); color: var(--txt-main);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.55;
+}
+.game-shell { max-width: 1120px; margin: 0 auto; padding: 14px 16px 40px; }
+.top-hud {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 16px; border-radius: 14px;
+  background: var(--bg-panel); border: 1px solid var(--border-col);
+  margin-bottom: 12px;
+}
+.hud-left, .hud-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hud-chip-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px; font-weight: 700; font-size: 13px;
+  background: var(--gold-soft); color: var(--gold); border: 1px solid var(--gold);
+}
+.mode-toggle-btn {
+  cursor: pointer; padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  background: var(--bg-panel-2); color: var(--txt-main); border: 1px solid var(--border-col);
+  transition: all 0.18s ease;
+}
+.mode-toggle-btn:hover, .mode-toggle-btn.on { border-color: var(--gold); background: var(--gold-soft); }
+.nav-tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
+.nav-tab {
+  cursor: pointer; white-space: nowrap; padding: 9px 15px; border-radius: 10px;
+  font-size: 13px; font-weight: 700; background: var(--bg-panel); color: var(--txt-muted);
+  border: 1px solid var(--border-col); transition: all 0.18s ease;
+}
+.nav-tab.active { background: var(--gold); color: #111827; border-color: var(--gold); }
+.poker-stage {
+  position: relative; width: 100%; min-height: 410px; padding: 36px 20px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg-panel); border: 1px solid var(--border-col); border-radius: 18px;
+  overflow: hidden; margin-bottom: 14px;
+}
+.felt-oval {
+  position: relative; width: min(860px, 92%); min-height: 290px; border-radius: 160px;
+  background: radial-gradient(ellipse at center, #1c6b48 0%, #11472f 70%, #0b3020 100%);
+  border: 10px solid #3a2614;
+  box-shadow: inset 0 0 36px rgba(0,0,0,0.55), 0 12px 32px rgba(0,0,0,0.45), 0 0 0 2px rgba(245,185,66,0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 28px 20px; gap: 12px;
+}
+.pot-badge {
+  padding: 5px 16px; border-radius: 999px; font-weight: 800; font-size: 14px;
+  background: rgba(0,0,0,0.52); color: #fde68a; border: 1px solid rgba(245,185,66,0.55);
+}
+.board-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; min-height: 68px; }
+.seat-node {
+  position: absolute; transform: translate(-50%, -50%);
+  min-width: 112px; max-width: 152px; padding: 7px 10px; border-radius: 12px;
+  background: rgba(13, 21, 29, 0.92); color: #f8fafc;
+  border: 1.5px solid rgba(255,255,255,0.2); text-align: center; font-size: 12px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.4); transition: all 0.25s ease; z-index: 4;
+}
+.seat-node.hero { border-color: #38bdf8; background: rgba(12, 33, 52, 0.96); }
+.seat-node.folded { opacity: 0.42; filter: grayscale(0.6); }
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245,185,66,0.7), 0 6px 16px rgba(0,0,0,0.45); }
+  50% { box-shadow: 0 0 0 7px rgba(245,185,66,0.18), 0 6px 20px rgba(245,185,66,0.4); }
+}
+.seat-node.active { border-color: var(--gold); animation: pulseGlow 1.5s infinite; z-index: 6; }
+.seat-pos-0 { left: 50%; top: 96%; }
+.seat-pos-1 { left: 17%; top: 88%; }
+.seat-pos-2 { left: 5%; top: 50%; }
+.seat-pos-3 { left: 17%; top: 12%; }
+.seat-pos-4 { left: 40%; top: 4%; }
+.seat-pos-5 { left: 62%; top: 4%; }
+.seat-pos-6 { left: 84%; top: 12%; }
+.seat-pos-7 { left: 95%; top: 50%; }
+.seat-pos-8 { left: 83%; top: 88%; }
+.dealer-puck {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; font-weight: 900; font-size: 11px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b); color: #111827;
+  border: 1.5px solid #fff; margin-left: 4px;
+}
+@keyframes chipPop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.bet-chip {
+  display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px;
+  background: #f59e0b; color: #111827; font-weight: 800; font-size: 11px;
+  animation: chipPop 0.25s ease-out;
+}
+@keyframes cardDeal { 0% { transform: translateY(-14px) scale(0.85); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+.pcard {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 46px; height: 64px; border-radius: 8px; background: #ffffff;
+  border: 1.5px solid #cbd5e1; box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+  font-weight: 900; font-size: 16px; line-height: 1.05; user-select: none;
+}
+.pcard.sm { width: 34px; height: 48px; font-size: 13px; border-radius: 6px; }
+.pcard.lg { width: 54px; height: 74px; font-size: 18px; }
+.pcard.red { color: #dc2626; }
+.pcard.black { color: #0f172a; }
+.pcard.hidden-back {
+  background: repeating-linear-gradient(45deg, #1e3a8a, #1e3a8a 5px, #2563eb 5px, #2563eb 10px);
+  border-color: #93c5fd; color: transparent;
+}
+.pcard.deal-anim { animation: cardDeal 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.meter-box, .coach-bubble, .outcome-panel {
+  padding: 14px 16px; border-radius: 14px; margin-bottom: 12px;
+  background: var(--bg-panel); border: 1px solid var(--border-col);
+}
+.meter-bar {
+  position: relative; height: 18px; border-radius: 999px; overflow: visible;
+  background: rgba(255,255,255,0.09); margin: 10px 0 6px;
+}
+.meter-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; background: linear-gradient(90deg, #3b82f6, #22c55e); }
+.meter-fill.danger { background: linear-gradient(90deg, #f97316, #ef4444); }
+.meter-line {
+  position: absolute; top: -5px; bottom: -5px; width: 3px;
+  background: var(--gold); border-radius: 2px; box-shadow: 0 0 6px var(--gold);
+}
+.coach-bubble { border-left: 4px solid var(--gold); font-size: 14px; }
+.jargon-term {
+  cursor: pointer; border-bottom: 1.5px dashed var(--gold);
+  color: var(--gold); font-weight: 600; padding: 0 2px;
+}
+.jargon-term:hover { background: var(--gold-soft); border-radius: 4px; }
+.tooltip-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  display: flex; align-items: center; justify-content: center; z-index: 99; padding: 16px;
+}
+.tooltip-modal {
+  max-width: 440px; width: 100%; padding: 18px 20px; border-radius: 16px;
+  background: var(--bg-panel); border: 1.5px solid var(--gold);
+  box-shadow: 0 18px 42px rgba(0,0,0,0.6);
+}
+.action-dock { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.act-btn {
+  cursor: pointer; padding: 13px 16px; border-radius: 12px; font-size: 14px; font-weight: 700;
+  text-align: left; color: #fff; border: 1.5px solid rgba(255,255,255,0.18);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.act-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.35); }
+.act-btn.fold { background: linear-gradient(135deg, #475569, #334155); }
+.act-btn.call { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+.act-btn.raise { background: linear-gradient(135deg, #d97706, #b45309); }
+.outcome-panel.good { border-color: var(--green-win); }
+.outcome-panel.bad { border-color: var(--red-danger); }
+.grid-13 {
+  display: grid; grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 3px; max-width: 520px; width: 100%; user-select: none;
+}
+.cell-13 {
+  aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 700; border-radius: 4px; cursor: pointer;
+  background: var(--bg-panel-2); color: var(--txt-muted); border: 1px solid var(--border-col);
+  transition: all 0.16s ease;
+}
+.cell-13.pair { border-color: rgba(245,185,66,0.35); }
+.cell-13.on { background: #16a34a; color: #fff; border-color: #4ade80; transform: scale(1.03); }
+.cell-13.mix { background: #d97706; color: #fff; border-color: #fbbf24; }
+.scale-wrap {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 26px 12px 18px; background: var(--bg-panel-2); border-radius: 14px; margin: 12px 0;
+}
+.scale-beam {
+  width: min(360px, 88%); height: 8px; border-radius: 99px; background: var(--gold);
+  display: flex; align-items: center; justify-content: space-between;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1); position: relative;
+}
+.scale-fulcrum {
+  width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent;
+  border-bottom: 24px solid var(--txt-muted); margin-top: 6px;
+}
+.boss-grid, .dict-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;
+}
+.boss-card, .dict-card {
+  padding: 14px 16px; border-radius: 14px; background: var(--bg-panel);
+  border: 1px solid var(--border-col); transition: border-color 0.18s ease;
+}
+.boss-card:hover, .dict-card:hover { border-color: var(--gold); }
+@media (max-width: 640px) {
+  .poker-stage { min-height: 360px; padding: 28px 8px; }
+  .seat-node { min-width: 84px; padding: 5px 6px; font-size: 11px; }
+  .pcard { width: 38px; height: 54px; font-size: 14px; }
+  .cell-13 { font-size: 8px; }
+}
+
+</style>
+</head>
+<body>
+<div id="app-root"></div>
+<script>
+// 本土牌桌闯关模拟器：零黑话词典、座位范围沙盘与六大玩家图鉴
+(function () {
+  'use strict';
+
+  window.JARGON_DICT = [
+    {
+      term: '庄位 / 按钮位 (BTN)',
+      aliases: ['BTN', '庄位', '按钮位', '庄家位'],
+      plain: '全场最后说话的黄金VIP座。别人先亮底牌态度，你最后拍板。',
+      analogy: '就像猜拳慢半拍出拳，看清别人架势再决定怎么打。',
+      category: '座位'
+    },
+    {
+      term: '小盲位 (SB)',
+      aliases: ['SB', '小盲', '小盲位'],
+      plain: '发牌前强制交半份门票钱的座位，翻牌后还得第一个摸黑先表态。',
+      analogy: '像拍卖会坐在第一排还得先交半张押金，既交了钱又没法先看别人脸色。',
+      category: '座位'
+    },
+    {
+      term: '大盲位 (BB)',
+      aliases: ['BB', '大盲', '大盲位', '大小盲'],
+      plain: '发牌前强制交一整份门票钱的座位，翻牌前最后把关，翻牌后却得早早先说话。',
+      analogy: '像被迫先垫了一桌茶位费的人，别人不加价你就能免费看戏，别人加价你就得算值不值得硬接。',
+      category: '座位'
+    },
+    {
+      term: '枪口位 (UTG)',
+      aliases: ['UTG', '枪口位', '枪口', '前位'],
+      plain: '发完底牌全场第一个开口的倒霉座，身后七八双眼睛盯着，牌不够硬千万别乱动。',
+      analogy: '像酒局第一个报预算的人，后面全是大佬没表态，没有十成底气绝不敢乱喊高价。',
+      category: '座位'
+    },
+    {
+      term: '劫持位 (HJ)',
+      aliases: ['HJ', '劫持位', 'LJ', '中前位', '中位'],
+      plain: '牌桌中后段的过渡好位置，前面人都弃牌时，可以开始抢庄位之前的便宜底池。',
+      analogy: '像排队买限量款排到了前四名，前面人放弃了，你就可以提前伸手拿好货。',
+      category: '座位'
+    },
+    {
+      term: '关煞位 (CO)',
+      aliases: ['CO', '关煞位', '关煞', '准庄位'],
+      plain: '紧挨着庄位的二号黄金座。只要把庄位一个人挤走，整局牌你就成了最后说话的老大。',
+      analogy: '像副总发言，只要总经理点头不插话，全场就数你说了算。',
+      category: '座位'
+    },
+    {
+      term: '有位置 (IP)',
+      aliases: ['IP', '有位置', '有利位置', '位置优势'],
+      plain: '每一轮都比对手晚说话。别人过牌示弱还是下注耍横，你全看在眼里再做决定。',
+      analogy: '像商业谈判等对方先亮底价，进可砍价施压，退可握手控场，手里握着遥控器。',
+      category: '座位'
+    },
+    {
+      term: '没位置 (OOP)',
+      aliases: ['OOP', '没位置', '不利位置', '无位置'],
+      plain: '每一轮都得比对手先表态，不知道对方下一步是温柔过牌还是重锤砸过来。',
+      analogy: '像蒙着眼睛先出牌，打重了怕撞钢板，不打又怕被对手白嫖看牌。',
+      category: '座位'
+    },
+    {
+      term: '平跟溜入 (Limp)',
+      aliases: ['Limp', 'limp', '平跟溜入', '溜入', '溜进'],
+      plain: '翻牌前不加价，只交跟大盲一样多的最低门票钱，想便宜凑热闹看翻牌。',
+      analogy: '像进商场只逛不买蹭空调，看似省钱，却把控场权全让给了后面加价的狠人。',
+      category: '动作'
+    },
+    {
+      term: '率先加注 (Open)',
+      aliases: ['Open', 'open', 'RFI', '率先加注', '开池'],
+      plain: '前面的人全弃牌，你第一个主动抬高门票价进场，直接抢下这局牌的方向盘。',
+      analogy: '像拍卖会第一个举牌直接把起拍价翻三倍，把只想捡漏的闲人全吓出局。',
+      category: '动作'
+    },
+    {
+      term: '隔离加注 (Iso)',
+      aliases: ['隔离加注', '隔离', 'Iso'],
+      plain: '看到前面有弱手平跟溜入，故意下一注大码把其他人赶走，留他一个人跟你单挑。',
+      analogy: '像狼群把落单的小羊从羊群里隔开，关起门来一对一收割。',
+      category: '动作'
+    },
+    {
+      term: '反加注 (3-Bet)',
+      aliases: ['3-Bet', '3bet', '3Bet', '反加注', '再加注'],
+      plain: '大盲算第一注，别人开池加价算第二注，你反手再加一刀抢回主动权就是反加注。',
+      analogy: '像对方先出拳试探，你不仅不躲，反手一记重勾拳逼他交代到底有没有真本事。',
+      category: '动作'
+    },
+    {
+      term: '再反加 (4-Bet)',
+      aliases: ['4-Bet', '4bet', '4Bet', '再反加'],
+      plain: '你开池后被别人反加注，你毫不退让再狠狠加回去，通常代表手里有王牌或顶级反偷。',
+      analogy: '像斗地主别人刚喊“抢地主”，你拍桌子直接喊“超级加倍”，气场直接拉满。',
+      category: '动作'
+    },
+    {
+      term: '持续下注 (C-Bet)',
+      aliases: ['C-Bet', 'Cbet', 'cbet', '持续下注'],
+      plain: '翻牌前你是带头加价的老大，翻牌发出来后你顺着气势继续开枪施压。',
+      analogy: '像球场上刚发球得分，下一回合继续压着网前猛扣，不给对手喘气机会。',
+      category: '动作'
+    },
+    {
+      term: '反主动下注 (Donk)',
+      aliases: ['Donk', 'donk', '反主动下注', '领打'],
+      plain: '上一轮你只是被动跟注的小弟，这一轮没等带头大哥说话，你突然抢先掏筹码下注。',
+      analogy: '像开会还没等主持人发话，坐在角落的人突然站起来抢麦定调子，常让全场一愣。',
+      category: '动作'
+    },
+    {
+      term: '过牌加注 (Check-Raise)',
+      aliases: ['Check-Raise', 'check-raise', '过牌加注', '过牌-加注'],
+      plain: '先敲桌子过牌装作人畜无害，等对手放心大胆下注后，突然翻脸加倍反杀回来。',
+      analogy: '像草丛里装撤退诱敌深入，等对方踏进包围圈瞬间回头开大招。',
+      category: '动作'
+    },
+    {
+      term: '底池 (Pot)',
+      aliases: ['Pot', '底池', '锅底'],
+      plain: '牌桌正中央所有人已经推进去的筹码总和，谁赢下这局牌就全归谁。',
+      analogy: '像放在桌子中间的奖金池，每一次下注都是在往奖池里添彩头，也是你算账的基准。',
+      category: '算账'
+    },
+    {
+      term: '有效筹码',
+      aliases: ['有效筹码', '有效记分牌', '有效深度', '后手深度'],
+      plain: '交手双方里筹码较少那一方手里的总额，决定了这把牌最多能输赢多少。',
+      analogy: '像你有十万块、对手只有一千块对赌，这把最多只能赌一千，多出来的钱使不上劲。',
+      category: '算账'
+    },
+    {
+      term: '大盲倍数 (bb)',
+      aliases: ['bb', '大盲倍数'],
+      plain: '德州扑克的通用计价尺子。不管打几块钱的局，统一换算成“相当于几个大盲门票”来衡量深浅。',
+      analogy: '像出国旅游把各种外币统一换算成“能买几杯奶茶”，再也不会被筹码面额搞晕。',
+      category: '算账'
+    },
+    {
+      term: '期望值 (EV)',
+      aliases: ['EV', '+EV', '-EV', '期望值', '正EV', '负EV'],
+      plain: '同一个决定如果重复做一千遍，平均每次是赚钱还是亏钱。高手只看长期账本，不看单把运气。',
+      analogy: '像抛硬币正面赢两百、反面输一百，哪怕这把输了，只要一直玩下去你就是稳赚的庄家。',
+      category: '算账'
+    },
+    {
+      term: '救命补牌与二四法则 (Outs)',
+      aliases: ['Outs', 'outs', '补牌', '救命牌', '救命补牌', '二四法则'],
+      plain: '牌堆里还没发出来、一旦发出来就能帮你反败为胜的救命牌。翻牌圈张数乘4、转牌圈乘2就是你的大约胜率百分比。',
+      analogy: '像抽奖箱里还剩9颗金球能让你中奖，心算乘个4就知道大约有三成六的翻盘希望，完全不用背复杂公式。',
+      category: '算账'
+    },
+    {
+      term: '底池赔率',
+      aliases: ['底池赔率', '跟注赔率', '赔率'],
+      plain: '你现在掏出去跟注的门票钱，占跟注后整个底池奖池的比例。只要你的赢面比这个比例高，跟注就是划算买卖。',
+      analogy: '像花十块钱买一张奖池一百块的彩票，只要中奖机会超过一成，这票买得就不亏。',
+      category: '算账'
+    },
+    {
+      term: '隐含赔率',
+      aliases: ['隐含赔率', '潜在赔率'],
+      plain: '虽然眼下底池奖金不够厚，但一旦你下一轮摸中隐蔽大牌，还能从对手兜里继续掏出大把后续奖金。',
+      analogy: '像先花小钱买张入场券，看中的不是门口那点赠品，而是进去签下大客户后面的巨额尾款。',
+      category: '算账'
+    },
+    {
+      term: '反向隐含赔率 (棺材牌)',
+      aliases: ['反向隐含赔率', '棺材牌'],
+      plain: '你千辛万苦凑成的牌其实只是老二，没中只输小钱，一旦凑成反而撞上别人的老大输光整摞筹码。',
+      analogy: '像好不容易中了二等奖，领奖条件却是替一等奖买单，越中奖亏得越惨。',
+      category: '算账'
+    },
+    {
+      term: '筹码底池比 (SPR)',
+      aliases: ['SPR', '筹码底池比'],
+      plain: '桌上双方还能打进去的剩余筹码，是当前底池的多少倍。倍数越小越容易一把打光，倍数越大越讲究凑超大牌。',
+      analogy: '像兜里余粮和桌上赌注的比例：底池已经很大而兜里没剩几个子儿时，拿副好牌就该奉陪到底。',
+      category: '算账'
+    },
+    {
+      term: '暗三条 (Set) vs 明三条',
+      aliases: ['Set', '暗三', '暗三条', '明三条'],
+      plain: '手里藏着一对、桌面上再发出一张凑成三条叫暗三条，对手根本防不住；桌面上摆着一对、你手里只有一张叫明三条，全场都看得见防备。',
+      analogy: '暗三条像袖子里藏着的暗器，对手以为你什么都没有；明三条像拎在手里的长刀，谁都看得清。',
+      category: '牌力'
+    },
+    {
+      term: '超对与顶对顶踢脚',
+      aliases: ['超对', '顶对', '顶对顶踢脚', '踢脚'],
+      plain: '比桌面最大公共牌还大的口袋对子叫超对；和桌面最大牌配成一对且另一张副牌也是A或K叫顶对顶踢脚。',
+      analogy: '比拼同分时看附加题分数，另一张副牌越大，撞上别人同对子时越不怕。',
+      category: '牌力'
+    },
+    {
+      term: '两头顺 vs 卡顺',
+      aliases: ['两头顺', '卡顺', '顺子听牌'],
+      plain: '两头都能接上顺子有8张救命牌（两头顺）；中间缺颗门牙只能等唯一数字只有4张救命牌（卡顺），赢面差了一半。',
+      analogy: '两头顺像前后两扇门都能逃生，卡顺只有一条窄缝可钻。',
+      category: '牌力'
+    },
+    {
+      term: '阻断牌 (Blocker)',
+      aliases: ['Blocker', '阻断牌', '阻断'],
+      plain: '那张最关键的A或同花大牌正好攥在你自己手里，所以对手手里绝不可能凑出那副无敌同花或大对子。',
+      analogy: '像唯一一把保险箱钥匙揣在你兜里，你就敢笃定对面绝对打不开箱子，吓唬他更有底气。',
+      category: '牌力'
+    },
+    {
+      term: '前注 (Ante)',
+      aliases: ['Ante', '前注'],
+      plain: '每局发牌前全桌所有人强制往锅里交的一笔底钱，让底池还没开打就已经鼓鼓囊囊。',
+      analogy: '像全桌每人先往桌上扔十块红包谁赢归谁，干坐着光弃牌就会被慢慢抽干，必须更积极出手抢红包。',
+      category: '本土规则'
+    },
+    {
+      term: '抓头 (Straddle)',
+      aliases: ['Straddle', '抓头', '抓位'],
+      plain: '本土私局常客最爱的规则：枪口位在大盲基础上再盲翻一倍当新庄底，直接把整桌赌注放大一倍、筹码深度砍半。',
+      analogy: '本来一块两块的局有人直接拍四块起跳，看似手里还有两百块，其实只够打五十倍新底注了。',
+      category: '本土规则'
+    },
+    {
+      term: '鱿鱼游戏',
+      aliases: ['鱿鱼游戏', '鱿鱼', '抢鱿鱼', '血战鱿鱼'],
+      plain: '本土热门附加玩法：每赢一局拿一条鱿鱼护身，直到场上只剩最后没拿到鱿鱼的倒霉蛋，按全场鱿鱼数向大家赔付额外重金。',
+      analogy: '像抢椅子游戏，没抢到椅子的人最后要请全场喝贵酒，所以剩最后一把椅子时哪怕牌烂也得拼命抢先手。',
+      category: '本土规则'
+    },
+    {
+      term: 'GTO vs 剥削打法',
+      aliases: ['GTO', '剥削', '基准策略'],
+      plain: 'GTO是面对顶级高手不露破绽的防守盾牌；剥削是看穿本土玩家坏习惯后专挑软肋猛捶的赚钱重锤。',
+      analogy: '打职业拳王要严守标准架势（GTO），但对面要是只会闭眼乱抡王八拳，直接侧身一记迎击重拳（剥削）赢钱最快。',
+      category: '本土规则'
+    },
+    {
+      term: '情绪上头 (Tilt)',
+      aliases: ['Tilt', '上头', '情绪失控'],
+      plain: '连着被烂牌爆冷反杀后心态炸裂，开始赌气乱跟、乱推想一把翻本，把整晚辛苦赢的钱十分钟送光。',
+      analogy: '像开车被别了一下就猛踩油门斗气，技术再好只要一上头，立刻变成桌上最大的提款机。',
+      category: '本土规则'
+    }
+  ];
+
+  const R = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+  function expandHands(spec) {
+    const out = new Set();
+    spec.split(/\s+/).filter(Boolean).forEach(tok => {
+      if (tok.length === 2 && tok[0] === tok[1]) { out.add(tok); return; }
+      if (tok.length === 3 && tok[0] === tok[1] && tok[2] === '+') {
+        for (let i = 0; i <= R.indexOf(tok[0]); i++) out.add(R[i] + R[i]);
+        return;
+      }
+      if (tok.endsWith('+')) {
+        const hi = R.indexOf(tok[0]), lo = R.indexOf(tok[1]), s = tok[2];
+        for (let j = hi + 1; j <= lo; j++) out.add(R[hi] + R[j] + s);
+      } else out.add(tok);
+    });
+    return Array.from(out);
+  }
+
+  window.SEAT_SANDBOX = {
+    envs: {
+      std: { name: '标准局 (100bb无前注)', desc: '锅里只有大小盲1.5bb死钱，起手牌要挑精兵强将，少凑热闹平跟。' },
+      ante: { name: '本土前注+抓头抢池局', desc: '全桌交前注+抓头让锅里死钱暴涨到10bb以上，必须明显放宽同花牌与高牌积极抢锅！' },
+      deep: { name: '本土 200bb+ 深筹局', desc: '筹码极深，单靠一对很难打光，小对子(埋伏暗三条)和同花连牌(凑大顺大花)身价暴涨！' }
+    },
+    seats: [
+      {
+        id: 'utg', code: 'UTG', plainName: '枪口位（第1个摸黑开口）',
+        orderTip: '身后还有7到8个人没表态，谁都可能抓着王炸埋伏你，只玩最硬的约10%顶配好牌。',
+        rfiPct: { std: 10, ante: 15, deep: 13 },
+        hands: {
+          std: expandHands('66+ ATs+ KTs+ QTs+ JTs T9s AQo+'),
+          ante: expandHands('55+ A8s+ A5s A4s K9s+ Q9s+ J9s+ T9s 98s AJo+ KQo'),
+          deep: expandHands('22+ A9s+ A5s A4s KTs+ QTs+ JTs T9s 98s 87s 76s AQo+')
+        }
+      },
+      {
+        id: 'lj', code: 'LJ', plainName: '中前位（渐入佳境）',
+        orderTip: '前面三个危险座位已经弃牌，压力减轻，可以加进更多中口袋对子和同花好牌。',
+        rfiPct: { std: 15, ante: 22, deep: 19 },
+        hands: {
+          std: expandHands('55+ A8s+ A5s A4s K9s+ Q9s+ J9s+ T9s 98s AJo+ KQo'),
+          ante: expandHands('33+ A2s+ K8s+ Q9s+ J9s+ T8s+ 98s 87s 76s ATo+ KJo+ QJo'),
+          deep: expandHands('22+ A2s+ K9s+ Q9s+ J9s+ T8s+ 98s 87s 76s 65s AJo+ KQo')
+        }
+      },
+      {
+        id: 'hj', code: 'HJ', plainName: '劫持位（开始抢夺主动）',
+        orderTip: '离庄位只剩两步，后面人少，同花A系列和连张都可以主动加注进场。',
+        rfiPct: { std: 19, ante: 28, deep: 24 },
+        hands: {
+          std: expandHands('44+ A2s+ K9s+ Q9s+ J9s+ T8s+ 98s 87s ATo+ KJo+ QJo'),
+          ante: expandHands('22+ A2s+ K6s+ Q8s+ J8s+ T8s+ 97s+ 87s 76s 65s A9o+ KTo+ QTo+ JTo'),
+          deep: expandHands('22+ A2s+ K8s+ Q9s+ J8s+ T8s+ 97s+ 87s 76s 65s 54s ATo+ KJo+ QJo')
+        }
+      },
+      {
+        id: 'co', code: 'CO', plainName: '关煞位（仅次于庄位的副VIP）',
+        orderTip: '只要庄位弃牌，你就是翻牌后全场最后说话的人！起手范围直接扩大到近三成。',
+        rfiPct: { std: 27, ante: 38, deep: 32 },
+        hands: {
+          std: expandHands('22+ A2s+ K5s+ Q7s+ J8s+ T8s+ 97s+ 86s+ 76s 65s 54s A9o+ KTo+ QTo+ JTo'),
+          ante: expandHands('22+ A2s+ K2s+ Q5s+ J7s+ T7s+ 96s+ 86s+ 75s+ 65s 54s A7o+ K9o+ Q9o+ J9o+ T9o'),
+          deep: expandHands('22+ A2s+ K4s+ Q7s+ J7s+ T7s+ 96s+ 86s+ 75s+ 64s+ 54s 43s A9o+ KTo+ QTo+ JTo')
+        }
+      },
+      {
+        id: 'btn', code: 'BTN', plainName: '庄位（全场最后出拳的霸主）',
+        orderTip: '翻牌后永远最后一个表态！你可以用接近一半的牌主动加注偷盲或拿位置单挑。',
+        rfiPct: { std: 44, ante: 56, deep: 48 },
+        hands: {
+          std: expandHands('22+ A2s+ K2s+ Q4s+ J6s+ T6s+ 96s+ 85s+ 75s+ 64s+ 54s 43s A4o+ K8o+ Q9o+ J9o+ T8o+ 98o'),
+          ante: expandHands('22+ A2s+ K2s+ Q2s+ J4s+ T5s+ 95s+ 85s+ 74s+ 64s+ 53s+ 43s A2o+ K6o+ Q8o+ J8o+ T8o+ 97o+ 87o'),
+          deep: expandHands('22+ A2s+ K2s+ Q3s+ J5s+ T6s+ 95s+ 85s+ 74s+ 64s+ 53s+ 43s A4o+ K8o+ Q9o+ J9o+ T8o+ 98o')
+        }
+      },
+      {
+        id: 'sb', code: 'SB', plainName: '小盲位（只剩大盲一个对手，但没位置）',
+        orderTip: '前面全弃牌只剩大盲一个人，值得用约四成牌加注进攻，但翻牌后你得先说话，别乱平跟。',
+        rfiPct: { std: 40, ante: 55, deep: 38 },
+        hands: {
+          std: expandHands('22+ A2s+ K2s+ Q5s+ J7s+ T7s+ 96s+ 86s+ 75s+ 65s 54s A5o+ K9o+ Q9o+ J9o+ T9o'),
+          ante: expandHands('22+ A2s+ K2s+ Q2s+ J5s+ T6s+ 95s+ 85s+ 75s+ 64s+ 54s A2o+ K7o+ Q8o+ J8o+ T8o+ 98o'),
+          deep: expandHands('22+ A2s+ K2s+ Q5s+ J7s+ T7s+ 96s+ 86s+ 75s+ 64s+ 54s A7o+ K9o+ QTo+ JTo')
+        }
+      }
+    ]
+  };
+
+  window.BOSS_CARDS = [
+    {
+      id: 'lilei', name: '跟注站 · 李雷', nickname: '铁头好奇宝宝', avatar: '🛡️', tag: '最常见提款机',
+      quote: '我就看看下一张发啥，万一中了呢！想吓唬我？没门！',
+      weakness: '好奇心极重，只要擦着一点小对子或听牌就死不弃牌，极少主动加注。',
+      rules: ['绝对不要诈唬他，一分钱空气牌都别打', '拿到好牌直接下重注甚至超池，他照样买单', '中顶对一般副牌也能大胆多收他一条街门票'],
+      trap: '千万别对他慢打设套（他不会替你往锅里塞钱），而且一旦老实人李雷在河牌突然反加你，赶紧跑，那是真巨牌！'
+    },
+    {
+      id: 'hanmeimei', name: '紧弱玩家 · 韩梅梅', nickname: '受惊小白兔', avatar: '🐰', tag: '好偷但别硬刚',
+      quote: '没拿到大对子我先弃了，你下这么重我还是保命要紧……',
+      weakness: '极度怕输大锅，没中超强牌一遇连续施压或牌面出惊悚牌就缩头弃牌。',
+      rules: ['她在盲注位时高频小注偷她的盲注', '牌面发出同花或A/K高牌时大胆开枪逼她弃牌', '她一旦罕见反加注或河牌重锤，哪怕你拿顶对也秒弃'],
+      trap: '别在韩梅梅主动下重注时当英雄去抓她诈唬，她兜里基本都是实打实的超强牌！'
+    },
+    {
+      id: 'sanbao', name: '松弱娱乐 · 三宝', nickname: '溜入看牌大叔', avatar: '🍵', tag: '私局主力气氛组',
+      quote: '大家平跟热闹热闹嘛，先花小钱看看翻牌再说！',
+      weakness: '翻牌前近一半牌都爱平跟溜入，翻牌后没中好牌一遇大注就跑，中了牌又舍不得弃。',
+      rules: ['翻牌前在后位用好牌重注隔离他，逼成你有位置的单挑', '诈唬他要挑准时机下2/3底池以上重锤，小注赶不走他', '一旦进到三四个人混战底池，立刻停止空城计只打真牌'],
+      trap: '别跟着他一起拿烂牌平跟凑五六个人的大热闹，多人锅里最容易中老二输大钱。'
+    },
+    {
+      id: 'pangdidi', name: '疯鱼傻凶 · 胖弟弟', nickname: '闭眼推土机', avatar: '🐗', tag: '高波动送财童子',
+      quote: '怕什么！全下！敢不敢接我这一枪？！',
+      weakness: '完全不管位置和牌面合不合理，拿到一点边角料甚至纯空气就爱连轰三枪推全下。',
+      rules: ['记住六字口诀：多大牌打多大锅，主动退后一步让他表演', '收紧起手牌，中了顶对好牌就多过牌跟注钓他把空气打光', '千万别拿空气牌跟他斗气对轰诈唬'],
+      trap: '波动极大，偶尔会被他烂牌乱买中反杀一把，稳住心态别上头，他赢你的迟早连本带利送回来。'
+    },
+    {
+      id: 'ruobuqun', name: '阴险埋伏 · 若不群', nickname: '草丛老阴比', avatar: '🐍', tag: '专坑莽夫',
+      quote: '我先过牌装弱……嘿嘿，等你打出来我再一口咬死你！',
+      weakness: '拿到暗三条、同花等超强牌过度痴迷慢打装弱，反而在中普通顶对怕被反超时急着翻牌加注保护。',
+      rules: ['他在翻牌圈急吼吼加注时往往不是真无敌暗三条，多是顶对怕听牌', '他前两条街一直温顺跟注、到河牌突然露出獠牙重锤时，必是埋伏好的巨牌，果断弃牌', '手握中等牌在后位跟他一起免费过牌看摊牌，不钻他的口袋'],
+      trap: '最忌讳看他过牌两次就以为他一定好欺负，河牌盲目下重注去撞他的埋伏圈。'
+    },
+    {
+      id: 'laok', name: '紧凶高手 · 老K', nickname: '纪律狙击手', avatar: '🦅', tag: '避开锋芒',
+      quote: '没优势的桌子我不坐，没把握的边缘锅我不碰。',
+      weakness: '基本功扎实、讲位置算赔率，没有明显低级漏洞可钻。',
+      rules: ['别把精力和筹码浪费在跟高手硬刚自尊心上', '全桌都是老K找不到李雷和胖弟弟时，你就是那条鱼，立刻换桌！', '必须交手时严守本土基准策略，不露固定习惯马脚'],
+      trap: '选桌永远是本土牌桌第一赚钱纪律：寻鱼避鲨，不跟鲨鱼比牙硬。'
+    }
+  ];
+})();
+
+// 《读懂本土牌桌》零黑话闯关战役数据：8大关卡 × 16手原书真实牌例
+window.CAMPAIGN_LEVELS = [
+  {
+    id: 1,
+    title: '第1关：后出拳的人有多爽？',
+    subtitle: '位置的力量 · 第4章',
+    badge: '位置觉醒',
+    lessonGoal: '看懂为什么坐庄位最后说话，同样的底牌能多赚将近一倍筹码。',
+    hands: [
+      {
+        handId: '1-1',
+        title: '黄金庄位的小对子暗箭',
+        envTag: '9人标准局 · 100bb',
+        potStart: 6.5,
+        effectiveStack: 100,
+        heroSeat: 'BTN',
+        heroCards: ['2♠', '2♣'],
+        villains: [
+          { seat: 'BB', name: '大盲常客', persona: '稳健常规玩家', cards: ['A♥', '6♥'], actionText: '过牌观望', bet: 0 }
+        ],
+        board: ['A♣', '8♠', '2♦'],
+        boardNext: ['3♠', '6♦'],
+        equityPct: null,
+        reqEquityPct: null,
+        storySteps: [
+          { actor: '你 (庄位 BTN)', action: '加注 3bb', plainNote: '坐全场最后说话的黄金座位，拿一对2主动进场', potAfter: 4.5 },
+          { actor: '大盲常客 (BB)', action: '跟注 2bb', plainNote: '大盲补齐筹码防守，两人单挑看翻牌', potAfter: 6.5 },
+          { actor: '大盲常客 (BB)', action: '过牌', plainNote: '翻出 A♣8♠2♦，你暗中三条2！对手先说话选择过牌', potAfter: 6.5 }
+        ],
+        promptPlain: '你坐最后说话的黄金位，悄悄中了隐藏超强牌「三条2」。对手先过牌把主动权让给你，怎么才能把底池越滚越大？',
+        promptPro: '你在有利位置（BTN）持 2♠2♣ 击中底暗三条（Set），BB 过牌，翻牌圈如何启动三条街价值榨取？',
+        choices: [
+          {
+            labelPlain: '下 4bb 温水煮青蛙，把底池先滚大',
+            labelPro: '价值 C-Bet 4bb（约2/3池造池）',
+            isBest: true,
+            deltaScore: 20,
+            outcomeTitle: '完美滚雪球，连收三条街狂赚 +39bb！',
+            outcomeStory: '大盲拿 A♥6♥ 跟注4bb（池14.5bb）；转牌 3♠ 他过牌你打10bb再跟（池34.5bb）；河牌 6♦ 他成两对跟下你22bb重注，三条街净赚 39bb！',
+            coachTakeaway: '有位置+中超强牌时，必须从翻牌就开始添柴滚雪球，后面才能打上大注单。'
+          },
+          {
+            labelPlain: '跟着过牌装弱，等下一张牌再动手',
+            labelPro: '随后过牌慢打（Slowplay）',
+            isBest: false,
+            deltaScore: -10,
+            outcomeTitle: '底池没滚起来，少赚一半！',
+            outcomeStory: '翻牌白白放过收费机会，底池停在 6.5bb，就算转牌河牌连打两枪，最多也只能赢到 20bb 左右。',
+            coachTakeaway: '大底池是层层翻倍滚出来的，翻牌少收一轮，河牌就少赢一大截。'
+          },
+          {
+            labelPlain: '直接甩出 30bb 巨注一把定胜负',
+            labelPro: '超池重锤 4.5x 底池',
+            isBest: false,
+            deltaScore: -15,
+            outcomeTitle: '用力过猛，把鱼吓跑了！',
+            outcomeStory: '对手手里的 A♥6♥ 只是顶对小踢脚，见你翻牌发疯打30bb立刻弃牌，你捧着王牌只赚到锅底 3.5bb。',
+            coachTakeaway: '榨价值像钓鱼，尺度要刚好卡在对手舍不得扔牌的痛点上。'
+          }
+        ]
+      },
+      {
+        handId: '1-2', title: '换到大盲位：先出拳有多憋屈', envTag: '9人标准局 · 100bb',
+        potStart: 14.5, effectiveStack: 100, heroSeat: 'BB', heroCards: ['2♠', '2♣'],
+        villains: [{ seat: 'BTN', name: '庄位老手', persona: '位置猎手', cards: ['A♥', '6♥'], actionText: '转牌看你先表态', bet: 0 }],
+        board: ['A♣', '8♠', '2♦', '3♠'], boardNext: ['6♦'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '庄位老手 (BTN)', action: '加注 3bb', plainNote: '这次反过来：对手坐庄位最后说话，你坐大盲先摸黑', potAfter: 4.5 },
+          { actor: '你 (大盲 BB)', action: '跟注 → 翻牌过牌跟注 4bb', plainNote: '同样中三条2，你翻牌不敢打草惊蛇只能过牌跟注', potAfter: 14.5 },
+          { actor: '系统提示', action: '转牌发出 3♠', plainNote: '轮到你第一个开口！你怕对手过牌少收一轮，又怕主动跳出来吓跑他', potAfter: 14.5 }
+        ],
+        promptPlain: '同样拿一对2中暗三条，换到先说话的大盲位就陷入两难：转牌你先过牌等他继续打，还是突然自己跳出来下大注？',
+        promptPro: 'OOP 持底 Set 2♠2♣，翻牌过牌-跟注后转牌 3♠，应该继续过牌诱导还是反主动下注（Donk）？',
+        choices: [
+          {
+            labelPlain: '继续过牌！就算他怂了控池少赚，也别突然跳出来暴露底牌', labelPro: '继续过牌（顺应进攻方节奏，接受OOP少赢宿命）',
+            isBest: true, deltaScore: 15, outcomeTitle: '老手果然转牌过牌控池，最终只赚 +20bb（比庄位少赚近一半！）',
+            outcomeStory: '庄位老手利用后说话特权在转牌免费过牌控池！河牌 6♦ 你下注14bb他才跟注，同样一副牌在大盲只赢20bb，这就是位置差距！',
+            coachTakeaway: '原书第4章铁律：没位置就像蒙眼打拳，对手随时能免费踩刹车控池，所以在前位和盲注必须少玩烂牌！'
+          },
+          {
+            labelPlain: '急着跳出来猛砸 14bb 满池，绝不让他白看牌', labelPro: '转牌反主动满池重注（Donk 100%池）',
+            isBest: false, deltaScore: -10, outcomeTitle: '打草惊蛇，对手直接警觉扔牌！',
+            outcomeStory: '你翻牌温顺跟注、转牌白板突然反咬满池，等于脑门上写着「我有三条以上」，老手立刻弃掉弱A，你河牌一分钱也收不到了。',
+            coachTakeaway: '没位置强行反主动重注只会暴露强牌吓跑客户，顺着进攻方节奏才是正解。'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 2, title: '第2关：算账不靠心算', subtitle: '赔率与二四法则盲区 · 第3章', badge: '人间清醒',
+    lessonGoal: '学会一眼看穿「门票钱值不值得掏」，以及为什么撞上对手三条时救命牌要打七五折。',
+    hands: [
+      {
+        handId: '2-1', title: '还差一张黑桃，跟不跟这笔全押？', envTag: '9人标准局 · 转牌生死战',
+        potStart: 100, effectiveStack: 70, heroSeat: 'BTN', heroCards: ['9♠', '8♠'],
+        villains: [{ seat: 'UTG', name: '枪口紧手', persona: '实牌重锤', cards: ['A♣', 'T♣'], actionText: '全押 70bb', bet: 70 }],
+        board: ['T♠', '2♠', '3♦', '5♣'], boardNext: ['K♦'], equityPct: 18, reqEquityPct: 29,
+        storySteps: [
+          { actor: '牌局回顾', action: '底池已达 100bb', plainNote: '你手里两张黑桃 9♠8♠，桌面两张黑桃，还差最后1张黑桃凑成同花', potAfter: 100 },
+          { actor: '枪口紧手 (UTG)', action: '全押 70bb！', plainNote: '只剩河牌最后1次发牌机会（9张黑桃救命牌×2 = 约18%赢面），对手逼你掏70bb买单', potAfter: 170 }
+        ],
+        promptPlain: '看下方胜率条：只剩最后一张牌，你摸中黑桃的赢面只有 18%，但掏 70bb 去博 240bb 总锅的回本及格线要 29%！跟不跟？',
+        promptPro: '转牌持同花听牌（9 Outs ≈ 18% 胜率），面对 100bb 底池的 70bb 全下（所需胜率 70/240 = 29.2%），如何决策？',
+        choices: [
+          {
+            labelPlain: '果断弃牌！18% 赢面买 29% 及格线的彩票，买一次亏一次', labelPro: '弃牌（0 EV 优于负 EV 跟注）',
+            isBest: true, deltaScore: 25, outcomeTitle: '人间清醒！成功省下 70bb 冤枉钱！',
+            outcomeStory: '河牌发出 K♦ 没来黑桃，对手亮出顶对 A♣T♣。就算偶尔买中一次，长期算总账每次硬跟都会净亏近 27bb！',
+            coachTakeaway: '已经扔进锅里的钱不再属于你（沉没成本归零），只剩一张牌时同花听牌不到两成赢面，遇到重注必须舍得扔！'
+          },
+          {
+            labelPlain: '都打到这了，咬牙掏 70bb 搏一把同花梦想！', labelPro: '头铁跟注 70bb 全下',
+            isBest: false, deltaScore: -25, outcomeTitle: '喜提「技术税」账单，长期单次净亏 -26.8bb！',
+            outcomeStory: '70÷(100+70+70)=29.2%，你的赢面差了整整11个百分点，这不是运气不好，是给对手白送技术税。',
+            coachTakeaway: '记住口诀：对手打2/3底池以上重注时，单靠9张救命牌看最后一张牌永远不够赔率！'
+          }
+        ]
+      },
+      {
+        handId: '2-2', title: '花顺双抽撞上三条：为什么二四法则失灵了？', envTag: '翻牌全押局 · 二四法则盲区',
+        potStart: 40, effectiveStack: 110, heroSeat: 'CO', heroCards: ['T♠', '9♠'],
+        villains: [{ seat: 'BB', name: '紧弱韩梅梅', persona: '没三条绝不推全下', cards: ['7♣', '7♥'], actionText: '翻牌直接反推全下 110bb', bet: 110 }],
+        board: ['7♠', '6♦', '2♥'], boardNext: ['6♠', 'K♣'], equityPct: 33, reqEquityPct: 38,
+        storySteps: [
+          { actor: '你 (关煞 CO)', action: '翻牌打 15bb', plainNote: '翻牌 7♠6♦2♥，你拿 T♠9♠（9张黑桃同花 + 非黑桃8卡顺 = 整整11张救命牌！）', potAfter: 40 },
+          { actor: '紧弱韩梅梅 (BB)', action: '反推全下 110bb！', plainNote: '韩梅梅平时胆小如鼠，这一下反推代表她必是 77/66/22 暗三条！跟注及格线要 38%', potAfter: 150 }
+        ],
+        promptPlain: '按普通二四法则 11张救命牌×4 = 44% 好像稳超 38% 及格线？慢着！对面是暗三条，哪怕你中了同花她还能凑葫芦反杀你！怎么办？',
+        promptPro: '持 T♠9♠（11 Outs 组合听牌）面对明确代表暗三条 Set 的翻牌全下（需 38% 胜率），二四法则如何修正？',
+        choices: [
+          {
+            labelPlain: '弃牌！撞上三条救命牌要打七五折（11×3%=33%），低于 38% 及格线！', labelPro: '按三倍修正法则（33% < 38%）精准弃牌',
+            isBest: true, deltaScore: 25, outcomeTitle: '神级避坑！转牌 6♠ 虽然给你凑成同花，却同时帮对手凑成 77766 葫芦！',
+            outcomeStory: '看看转牌那张 6♠：如果你盲信 11×4%=44% 跟注，哪怕中了黑桃同花也直接撞死在韩梅梅的葫芦枪口下！',
+            coachTakeaway: '原书 3.2 黄金补丁：花顺听牌一旦明确撞上对手暗三条，必须从「乘4」改成「乘3」（打七五折）扣掉对手凑葫芦反杀的概率！'
+          },
+          {
+            labelPlain: '11张救命牌乘4有 44% 胜率呢，闭眼跟注全下！', labelPro: '盲套二四法则（误算 44% 胜率）跟注',
+            isBest: false, deltaScore: -25, outcomeTitle: '掉进葫芦反超陷阱！转牌 6♠ 让你含泪送出 110bb！',
+            outcomeStory: '对手 7♣7♥ 每当牌面出对子（如7、6、2或转牌你中花河牌再出对）都能反杀你，你的真实胜率只有约 33%，不够 38% 门槛。',
+            coachTakeaway: '二四法则是快算工具不是死规矩，遇到暗三条记得改用「三倍法则」！'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 3, title: '第3关：赢小输大的温柔火坑', subtitle: '反向隐含赔率与深筹铁律 · 第3 & 7章', badge: '识破假便宜',
+    lessonGoal: '明白在几百倍深筹码的多人热闹锅里，凑成「老二牌」比没中牌可怕十倍。',
+    hands: [
+      {
+        handId: '3-1', title: '6人热闹锅里的便宜顺子票，买不买？', envTag: '本土深筹鱼塘局 · 500bb',
+        potStart: 180, effectiveStack: 1000, heroSeat: 'CO', heroCards: ['7♥', '6♥'],
+        villains: [
+          { seat: 'UTG', name: '前位大叔', persona: '中牌才打', cards: ['J♣', 'T♦'], actionText: '下注 40', bet: 40 },
+          { seat: 'MP', name: '跟注站李雷', persona: '买同花不撒手', cards: ['A♠', '4♠'], actionText: '跟注 40', bet: 40 }
+        ],
+        board: ['Q♠', '9♣', '8♠'], boardNext: ['T♠', '2♦'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '全桌6人平跟', action: '底池 60', plainNote: '私局常见6人凑热闹看翻牌，你手里各带 1000 深筹码', potAfter: 60 },
+          { actor: '前位下注 + 两家跟注', action: '各掏 40 进锅', plainNote: '翻出 Q♠9♣8♠！你拿 7♥6♥ 两头都能凑顺子，只要掏40就能去博220大锅，表面看着超便宜！', potAfter: 180 }
+        ],
+        promptPlain: '表面看掏 40 博 220 赔率好得流口水，你手里又是 7♥6♥ 两头顺听牌。但在 6 个人的深筹码锅里，这张门票藏着什么致命杀机？',
+        promptPro: '6人深筹（1000筹码）多人池，Q♠9♣8♠ 双黑桃面持下端顺听牌 7♥6♥，面对下注40+两家跟注（4.5:1表面赔率），跟还是弃？',
+        choices: [
+          {
+            labelPlain: '坚决弃牌！这是下端小顺子+牌面带同花，中了反而要输光 1000 后备筹码！', labelPro: '弃牌（规避三重反向隐含赔率「棺材牌」）',
+            isBest: true, deltaScore: 30, outcomeTitle: '逃过灭顶之灾！转牌发 T♠ 既是你的顺子牌，更是别人的夺命牌！',
+            outcomeStory: '转牌发 T♠：你以为凑成 6-7-8-9-T 顺子美滋滋，结果前位大叔 J♣T♦ 成更大顺子，李雷 A♠4♠ 直接成最大黑桃同花，跟进去当场被清台 1000！',
+            coachTakeaway: '原书 3.4 铁律：深筹多人池绝不追「下端小顺子」和「带同花警报的假补牌」，没中输小钱、中了输底裤就叫反向隐含赔率！'
+          },
+          {
+            labelPlain: '才掏 40 就能看转牌，两头顺 8 张补牌呢，必须跟！', labelPro: '贪图 4.5:1 表面底池赔率跟注',
+            isBest: false, deltaScore: -30, outcomeTitle: '踩中「棺材牌」T♠，凑成顺子却被同花+更大顺清光 1000 筹码！',
+            outcomeStory: '6个人看翻牌，发 T 别人有 JT 更大顺，发黑桃 5♠/T♠ 别人直接成同花，真正干净能赢大锅的牌寥寥无几。',
+            coachTakeaway: '筹码越深、人数越多，表面赔率越具有欺骗性，只追能成全场第一（坚果）的听牌！'
+          }
+        ]
+      },
+      {
+        handId: '3-2', title: '250bb 深筹码对决：选漂亮的 KJo 还是同花 A5s？', envTag: '本土深筹局 · 250bb',
+        potStart: 12, effectiveStack: 250, heroSeat: 'BTN', heroCards: ['A♠', '5♠'],
+        villains: [{ seat: 'HJ', name: '中位常客', persona: '标准开池', cards: ['A♥', 'Q♦'], actionText: '率先加注 3bb', bet: 3 }],
+        board: ['K♠', '8♠', '3♦'], boardNext: ['2♠', 'Q♣'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '中位常客 (HJ)', action: '加注 3bb', plainNote: '250bb 深筹局，中位玩家标准加注进场', potAfter: 4.5 },
+          { actor: '教练提问', action: '深筹选牌大考', plainNote: '新手最爱不同花的 KJo（两张大脸牌），高手在深筹却偏爱同花 A♠5♠，你怎么打这手 A♠5♠？', potAfter: 4.5 }
+        ],
+        promptPlain: '250bb 深筹码局你在庄位拿到同花 A♠5♠，面对中位 3bb 加注，为什么这手牌在深筹码是宝贝，该怎么处理？',
+        promptPro: '250bb 深筹环境 BTN 持 A♠5♠ 面对 HJ 3bb Open，如何利用位置与坚果同花隐含赔率？',
+        choices: [
+          {
+            labelPlain: '积极跟注（或反加注）进场！一旦成同花就是全场最大，能掏空对手深筹码', labelPro: 'IP 积极入池（跟注或 3-Bet 9bb 兼具阻断与坚果花潜力）',
+            isBest: true, deltaScore: 20, outcomeTitle: '转牌成最大黑桃同花！稳稳收割大锅！',
+            outcomeStory: 'A♠5♠ 成花必是全场老大（坚果同花），不怕任何人同花反杀；反观不同花 KJo 中个顶对一旦打到 250bb 全下，基本都被 AK/暗三条压死！',
+            coachTakeaway: '原书第7章核心曲线：筹码越深，杂色大高牌（如KJo/ATo）越贬值，小对子与同花Axs（能造无敌大牌）越值钱！'
+          },
+          {
+            labelPlain: '5太小了直接扔掉，等拿到不同花的 K♥J♦ 再上', labelPro: '弃掉 A5s，偏好杂色大牌 KJo',
+            isBest: false, deltaScore: -15, outcomeTitle: '错把珍珠当鱼目！杂色 KJo 才是深筹码著名的「赔钱货」',
+            outcomeStory: '在250bb深筹局，杂色 KJo 中一对赢不了大锅，遇到别人肯打光筹码时自己永远是老二。',
+            coachTakeaway: '记住深筹码选牌铁律：宁要同花A带小弟，不要杂色两张花牌！'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 4, title: '第4关：本土私局起跑线', subtitle: '鱼塘隔离拳与前注抢池 · 第7~8章', badge: '私局破局者',
+    lessonGoal: '改掉「别人平跟我也平跟凑热闹」的坏毛病，学会重拳拆散鱼群单挑收割。',
+    hands: [
+      {
+        handId: '4-1', title: '前面俩大叔平跟溜进来，你凑热闹还是清场？', envTag: '普遍 Limp 娱乐鱼塘局',
+        potStart: 3.5, effectiveStack: 150, heroSeat: 'BTN', heroCards: ['A♦', 'J♠'],
+        villains: [
+          { seat: 'UTG', name: '松弱三宝', persona: '爱平跟看热闹', cards: ['Q♣', '7♣'], actionText: '平跟 1bb 溜入', bet: 1 },
+          { seat: 'MP', name: '跟注站李雷', persona: '跟风看翻牌', cards: ['J♥', '8♦'], actionText: '平跟 1bb 溜入', bet: 1 }
+        ],
+        board: ['J♣', '6♦', '2♠'], boardNext: ['9♥', '3♣'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '松弱三宝 & 李雷', action: '双双平跟 1bb', plainNote: '私局最典型画面：两个人不加注，只掏1bb门票想便宜看翻牌', potAfter: 3.5 },
+          { actor: '你 (庄位 BTN)', action: '手持 A♦J♠', plainNote: '你的牌比他们的平均烂牌强得多，而且你坐在最爽的庄位！', potAfter: 3.5 }
+        ],
+        promptPlain: '前面两个娱乐玩家各掏 1bb 溜进池里。你坐庄位拿 A♦J♠，是跟着掏 1bb 凑成四五个人摸奖，还是直接重拳加注清场？',
+        promptPro: '面对两名松弱玩家 Limp，BTN 持 A♦J♠ 应随后平跟还是执行隔离加注（Isolation Raise）？尺度打多少？',
+        choices: [
+          {
+            labelPlain: '重锤加注到 6bb！赶走盲注和凑热闹的，留一个弱手跟我有位置单挑！', labelPro: '隔离加注至 6bb（3bb基准 + 2名Limper + 鱼塘上调）',
+            isBest: true, deltaScore: 25, outcomeTitle: '漂亮清场！单挑套住李雷 J♥8♦ 连收三条街！',
+            outcomeStory: '盲注和三宝纷纷弃牌，只剩李雷拿弱J跟注单挑！翻牌同中J你踢脚A稳压他，利用庄位轻松收割大锅！',
+            coachTakeaway: '原书第8章隔离公式：基准 3bb + 每个平跟者加 1bb（粘池私局直接打到 5~7bb），把混战变成你的专属单挑提款机！'
+          },
+          {
+            labelPlain: '我也平跟 1bb 算了，便宜看个翻牌多安全', labelPro: '随后平跟（Over-limp 1bb）',
+            isBest: false, deltaScore: -20, outcomeTitle: '5人混战大锅乱成一团，中个顶对根本不知道谁藏着两对！',
+            outcomeStory: '大小盲也免费混进来变成5人池，你的 A♦J♠ 胜率被严重稀释，翻后一有人下大注你就进退两难。',
+            coachTakeaway: '好牌跟着平跟等于主动放弃优势，对付溜入鱼群必须重注隔离！'
+          }
+        ]
+      },
+      {
+        handId: '4-2', title: '前注+抓头局：锅里躺着12bb红包，还死等大对子吗？', envTag: '9人前注+抓头局 · 死钱12.5bb',
+        potStart: 12.5, effectiveStack: 250, heroSeat: 'HJ', heroCards: ['K♠', '8♠'],
+        villains: [{ seat: 'STR', name: '抓头位玩家', persona: '被迫盲抓2bb', cards: ['Q♦', '5♣'], actionText: '盲抓守池', bet: 2 }],
+        board: ['K♦', '7♣', '3♠'], boardNext: ['4♥', 'T♦'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '全桌9人交前注+抓头', action: '开局锅底 12.5bb', plainNote: '每人强制交1bb前注 + 大小盲1.5bb + 抓头2bb，还没人说话锅里已躺着12.5bb巨款！', potAfter: 12.5 },
+          { actor: '前面座位全部弃牌', action: '轮到你 (劫持位 HJ)', plainNote: '你拿到同花 K♠8♠（在没前注的标准桌这牌在HJ要弃掉）', potAfter: 12.5 }
+        ],
+        promptPlain: '在普通标准桌，中后位拿同花 K♠8♠ 偏弱该弃牌；但现在全桌交了前注和抓头，锅里白躺着 12.5bb 无主红包！你上不上？',
+        promptPro: '1bb Ante + 2bb Straddle 环境（死钱 12.5bb）HJ 位持 K♠8♠，前面全弃，按本土基准表应弃牌还是率先加注？',
+        choices: [
+          {
+            labelPlain: '果断加注进攻抢锅！锅里红包太厚，必须比标准桌放宽同花好牌！', labelPro: '按 Ante/Straddle 扩张表率先加注（约 8.5~9bb 即 4.4strd）',
+            isBest: true, deltaScore: 20, outcomeTitle: '成功抢下丰厚死钱（或单挑压制盲注弱牌）！',
+            outcomeStory: '前注局光坐着弃牌每圈都要白交9bb前注慢性失血！主动扩宽 K8s 这类同花高牌抢池，正是本土前注局盈利命脉！',
+            coachTakeaway: '原书第7~8章第一法则「环境优先」：前注+抓头死钱暴增时，死守标准紧表等于慢性自杀，必须主动扩宽进攻范围！'
+          },
+          {
+            labelPlain: '不管锅里多少钱，没拿到 AK 或大对子我一律弃牌干等', labelPro: '刻舟求剑照搬无前注紧表弃牌',
+            isBest: false, deltaScore: -15, outcomeTitle: '一晚上光交前注就被抽干了半管血！',
+            outcomeStory: '9人桌每转一圈你要白交9bb前注+1.5bb大小盲，等半小时才来一把大对子早入不敷出了。',
+            coachTakeaway: '死钱越多抢池动力越强，学会随桌面规则切换松紧档位才叫读懂本土牌桌！'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 5, title: '第5关：多人混战保命符', subtitle: '王炸 AA 的生死分界 · 第13章', badge: '戒掉执念',
+    lessonGoal: '攻克新手最大破产心魔：看懂什么时候拿王炸 AA 也必须秒扔，什么时候又能稳稳跟注。',
+    hands: [
+      {
+        handId: '5-1', title: '手握王炸 AA，翻牌一人下注一人翻4倍加注！', envTag: '3人多人底池 · 危险连牌面',
+        potStart: 70, effectiveStack: 150, heroSeat: 'UTG', heroCards: ['A♠', 'A♥'],
+        villains: [
+          { seat: 'MP', name: '中位玩家', persona: '老实打牌', cards: ['8♣', '7♠'], actionText: '下注 8bb', bet: 8 },
+          { seat: 'BTN', name: '庄位老手', persona: '不轻易在多人池加注', cards: ['T♦', '9♦'], actionText: '狂加注到 32bb！', bet: 32 }
+        ],
+        board: ['6♦', '7♣', '8♦'], boardNext: ['2♠', 'K♣'], equityPct: 16, reqEquityPct: 33,
+        storySteps: [
+          { actor: '你 (枪口 UTG)', action: '拿王炸 A♠A♥ 加注 4bb', plainNote: '中位与庄位都跟注，3个人进翻牌（池13.5bb）', potAfter: 13.5 },
+          { actor: '翻牌 6♦7♣8♦', action: '你先过牌观察', plainNote: '低张顺子同花湿润面！中位打8bb，庄位直接翻4倍加注到32bb！', potAfter: 53.5 }
+        ],
+        promptPlain: '半小时才等来一把王炸 A♠A♥，结果 3 人池翻出 6♦7♣8♦，中位下注、庄位直接狠加到 4 倍！你夹在中间既没位置又没后手发展，扔不扔得下这手 AA？',
+        promptPro: '3人底池 UTG 持 A♠A♥ 在 6♦7♣8♦ 过牌后，面对 MP 下注 2/3 池 + BTN 加注 4x（且跟注后 MP 仍未表态），如何决策？',
+        choices: [
+          {
+            labelPlain: '狠心直接弃牌！3人池湿润面遇下注+4倍加注，一对A早就落后两对/三条/天顺了！', labelPro: '果断弃掉 AA（无绝对/相对位置，多人池超对严重贬值）',
+            isBest: true, deltaScore: 30, outcomeTitle: '大师级止损！庄位早已拿 T♦9♦ 成天顺（还带同花双保险）！',
+            outcomeStory: '中位是 87 两对，庄位是 T♦9♦ 天顺！你若死抱着 AA 不撒手推全下，150bb 筹码瞬间灰飞烟灭！',
+            coachTakeaway: '原书 13.5 名言：AA 只是翻牌前的王炸，翻牌后在多人连张底池面对重火力交火，它就只是个脆弱的「一对」！'
+          },
+          {
+            labelPlain: '好不容易来把 AA 怎么能怂？全下跟他们拼了！', labelPro: '死守超对执念全下 150bb',
+            isBest: false, deltaScore: -35, outcomeTitle: '撞上天顺+两对双重夹击，一把回到解放前！',
+            outcomeStory: '新手破产头号杀手就是「跟大对子谈恋爱」，多人池有人下注又有人大加注时，一对几乎永远落后。',
+            coachTakeaway: '能笑着扔掉必输的 AA，才是从新手迈向盈利玩家的成人礼！'
+          }
+        ]
+      },
+      {
+        handId: '5-2', title: '同样是3人池 AA：为什么这把又不用急着扔了？', envTag: '3人多人底池 · 庄位终结行动',
+        potStart: 24, effectiveStack: 120, heroSeat: 'BTN', heroCards: ['A♠', 'A♥'],
+        villains: [
+          { seat: 'SB', name: '小盲玩家', persona: '爱试探小打', cards: ['K♣', 'T♦'], actionText: '下注半池 6bb', bet: 6 },
+          { seat: 'BB', name: '大盲李雷', persona: '买牌跟一枪', cards: ['9♠', '9♦'], actionText: '平跟 6bb', bet: 6 }
+        ],
+        board: ['7♣', '8♦', 'T♣'], boardNext: ['2♥', '3♠'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '你 (庄位 BTN)', action: '拿 A♠A♥ 加注 4bb', plainNote: '大小盲双双跟注，这回你坐在全场最后说话的庄位（池12bb）', potAfter: 12 },
+          { actor: '翻牌 7♣8♦T♣', action: '小盲打6bb，大盲只平跟', plainNote: '注意跟上一局的区别：① 没人加注！② 尺度只有半池！③ 你跟注本轮就立刻结束看转牌！', potAfter: 24 }
+        ],
+        promptPlain: '对比上一局！同样翻出连牌面 7♣8♦T♣，但小盲只打半池、大盲只平跟（没人凶猛加注），而且你坐庄位一跟注就能直接看转牌，怎么打？',
+        promptPro: 'BTN 持 A♠A♥（绝对位置+本轮终结行动权），面对 7♣8♦T♣ 上 SB 半池 Donk + BB 平跟，弃牌、跟注还是加注？',
+        choices: [
+          {
+            labelPlain: '冷静平跟 6bb 看一张转牌！没人加注说明未必有巨牌，后续他俩停枪我还能控池', labelPro: '利用绝对位置与终结行动权跟注一枪观察',
+            isBest: true, deltaScore: 25, outcomeTitle: '稳健拿捏！转牌安全白板 2♥ 两人都怂了过牌，轻松赢下底池！',
+            outcomeStory: '小盲只是顶对 T，大盲是一对 9 顺便卡顺；因为你没乱加注造大锅、也没盲目吓得弃牌，稳稳把领先优势变现！',
+            coachTakeaway: '原书 13.5 精妙对照：有没有人「加注」+ 你是不是「最后封口说话的人」，直接决定了超对是秒弃还是跟注看牌！'
+          },
+          {
+            labelPlain: '不管三七二十一，直接翻倍猛加注到 26bb 保护我的 AA！', labelPro: '在3人湿润面盲目大加注膨胀底池',
+            isBest: false, deltaScore: -15, outcomeTitle: '把落后你的弱牌全吓跑，只留下真顺子和暗三条跟你玩命！',
+            outcomeStory: '3人湿润面你大加注，比你弱的一对全跑了，肯接你大注的几乎全是可以反杀你的巨牌。',
+            coachTakeaway: '牌面越湿、人数越多，有位置的中强牌越要学会「跟注控池」而不是无脑加注自爆！'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 6, title: '第6关：看牌面下菜碟', subtitle: '下注尺度的精准拿捏 · 第5 & 13章', badge: '控场大师',
+    lessonGoal: '告别「不管什么牌面都瞎打半池」，掌握干牌面 1/3 小饵与多听牌面 2/3 重锤的黄金法则。',
+    hands: [
+      {
+        handId: '6-1', title: '极度干燥的 K-8-2 彩虹面：下小饵还是砸大锤？', envTag: '单挑底池 · 干燥高牌面',
+        potStart: 6.5, effectiveStack: 100, heroSeat: 'HJ', heroCards: ['A♠', '9♦'],
+        villains: [{ seat: 'BB', name: '大盲玩家', persona: '常规防守', cards: ['Q♥', 'J♠'], actionText: '过牌看你表演', bet: 0 }],
+        board: ['K♣', '8♠', '2♦'], boardNext: ['4♥', '5♣'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '你 (中位 HJ)', action: '加注 3bb → 大盲单挑跟注', plainNote: '你代表有很多 AK、KQ、AA、KK 的强牌阵容，大盲只是便宜防守', potAfter: 6.5 },
+          { actor: '翻牌 K♣8♠2♦', action: '三种花色互不相连！', plainNote: '没有任何顺子或同花听牌可能，你手里的 A♠9♦ 也没中对子，对手先过牌', potAfter: 6.5 }
+        ],
+        promptPlain: '翻牌 K♣8♠2♦ 干得像沙漠（没人能凑同花顺子），你没中对子但你的位置代表你有大K。想用最小成本偷下这个锅，打多少最聪明？',
+        promptPro: 'HJ vs BB 单挑在极干燥优势面 K♣8♠2♦（无顺无花听牌），执行全范围 C-Bet 应选什么尺度？',
+        choices: [
+          {
+            labelPlain: '轻巧打 1/3 底池（约 2.2bb）小饵！花小钱办大事，照样逼走他所有没中的牌！', labelPro: '小尺度 C-Bet 1/3 底池（高性价比施压）',
+            isBest: true, deltaScore: 20, outcomeTitle: '仅花 2.2bb 就轻松逼退大盲的 Q♥J♠ 收下底池！',
+            outcomeStory: '因为牌面没有任何听牌，大盲手里的 QJ/QT/无后门A高牌连2.2bb都接不动，77以下小对子也极其难受；万一撞上大盲有K，你也只亏2.2bb！',
+            coachTakeaway: '原书 5.2 经典例：我方牌力阵容占优+牌面极度干燥无听牌时，1/3 小注就是风险最低、令对手最难受的黄金尺度！'
+          },
+          {
+            labelPlain: '狠砸 2/3 底池（4.5bb）以上吓死他！', labelPro: '在干燥面盲目打 2/3 大尺度诈唬',
+            isBest: false, deltaScore: -10, outcomeTitle: '多冒一倍风险去干 1/3 小注就能办成的事，帮对手省心了！',
+            outcomeStory: '你打重注反而帮对手做简单题：没K秒弃，有K稳跟，一旦撞上他有K你就白白多亏一倍筹码。',
+            coachTakeaway: '别用大炮打蚊子！干燥优势面小注足够清场。'
+          }
+        ]
+      },
+      {
+        handId: '6-2', title: '牌面换成 T♠7♠2♦ 双黑桃：顶对还能只打 1/3 小注吗？', envTag: '单挑底池 · 多听牌动态面',
+        potStart: 6.5, effectiveStack: 100, heroSeat: 'HJ', heroCards: ['A♦', 'T♦'],
+        villains: [{ seat: 'BB', name: '大盲李雷', persona: '爱买同花顺子', cards: ['9♠', '8♠'], actionText: '过牌等便宜牌', bet: 0 }],
+        board: ['T♠', '7♠', '2♦'], boardNext: ['3♥', 'K♣'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '你 (中位 HJ)', action: '拿 A♦T♦ 加注 3bb → 大盲跟注', plainNote: '翻牌发出 T♠7♠2♦，你稳中顶对顶踢脚！', potAfter: 6.5 },
+          { actor: '牌面警报', action: '两张黑桃 + 7-T连牌区', plainNote: '大盲手里可能有大把黑桃同花听牌、89/J9/86顺子听牌！对手过牌等你出价', potAfter: 6.5 }
+        ],
+        promptPlain: '你中了顶对 A♦T♦，但 T♠7♠2♦ 上对手可能有大把同花和顺子听牌在盯着你。要是还打 1/3 小注会发生什么？该打多少？',
+        promptPro: 'HJ 持顶对顶踢脚 A♦T♦ 在动态听牌面 T♠7♠2♦ 面对 BB 过牌，C-Bet 尺度应如何调整？',
+        choices: [
+          {
+            labelPlain: '重锤 2/3 底池（约 4.5bb）！既从弱T身上多赚钱，又不给同花顺子听牌便宜门票！', labelPro: '中大尺度 C-Bet 2/3 底池（拿足价值+破坏听牌赔率）',
+            isBest: true, deltaScore: 20, outcomeTitle: '高价卖票成功！李雷拿 9♠8♠ 被迫高价买单，转河没中乖乖交学费！',
+            outcomeStory: '对手所有买花买顺和弱10都得付4.5bb高昂门票；反过来如果你只打2bb小注，等于送他超级划算的彩票来反杀你的顶对！',
+            coachTakeaway: '原书 5.2 对照铁律：干面无听牌打 1/3 小饵；湿面多听牌且手握强顶对，必须打 2/3 以上重注收费保护！'
+          },
+          {
+            labelPlain: '还是只打 1/3 底池（2bb）小注意思一下', labelPro: '在多听牌面误打 1/3 小注送赔率',
+            isBest: false, deltaScore: -15, outcomeTitle: '门票卖太便宜了！既少收了价值，还白送对手完美赔率买牌反杀你！',
+            outcomeStory: '掏2bb就能博10.5bb（只需19%胜率），连4张补牌的卡顺都能舒舒服服跟注买牌抽你！',
+            coachTakeaway: '好牌在危险牌面心慈手软下小注，就是给自己挖坑！'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 7, title: '第7关：专治本土怪咖', subtitle: '玩家画像精准剥削 · 第15~16 & 19章', badge: '读人猎手',
+    lessonGoal: '把眼睛从自己的牌挪到对手脸上：对李雷狠收高价票绝不慢打，对韩梅梅河牌发飙秒撤退。',
+    hands: [
+      {
+        handId: '7-1', title: '中暗三条撞上铁头跟注站李雷：装弱设套还是明牌重锤？', envTag: '角色剥削战 · 对决李雷',
+        potStart: 12, effectiveStack: 150, heroSeat: 'BTN', heroCards: ['3♣', '3♠'],
+        villains: [{ seat: 'CO', name: '跟注站李雷', persona: '有对子死都不扔，但绝不主动下注', cards: ['A♦', 'J♣'], actionText: '过牌看你', bet: 0 }],
+        board: ['J♠', '7♦', '3♥'], boardNext: ['K♣', '2♠'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '跟注站李雷 (CO)', action: '加注进场 → 翻牌过牌', plainNote: '李雷名言：只要我擦着对子你休想打跑我，但你若过牌我也懒得打', potAfter: 12 },
+          { actor: '你 (庄位 BTN)', action: '翻牌 J♠7♦3♥ 中暗三条 333！', plainNote: '牌面很干，新手特别容易心痒想「过牌装弱诱敌深入」……', potAfter: 12 }
+        ],
+        promptPlain: '你中了超隐蔽的暗三条 3♣3♠，对面是「只要有对子死都不弃、但自己从不主动下注」的跟注站李雷。你要装弱过牌设套，还是直接大锤开砸？',
+        promptPro: '面对典型被动跟注站（李雷），IP 击中底暗三条 Set（J♠7♦3♥），应该慢打（Slowplay）还是快打大尺度价值？',
+        choices: [
+          {
+            labelPlain: '绝不慢打！直接打满池/超池连轰三枪，他有顶对照样乖乖全买单！', labelPro: '禁用慢打！连开三枪重注/超池最大化榨取跟注站',
+            isBest: true, deltaScore: 30, outcomeTitle: '痛快收割！李雷捧着顶对 J 连跟三发重炮，送出整摞 150bb！',
+            outcomeStory: '李雷不吃欲擒故纵那一套：你不打他就免费过牌，你打满池甚至1.5倍超池，他反而嘀咕「想偷我门都没有」一路跟光！',
+            coachTakeaway: '原书第16 & 19章绝对禁区：永远不要对被动跟注站慢打！他不会替你往锅里塞钱，只有你自己抡大锤才能清空他！'
+          },
+          {
+            labelPlain: '牌面这么干，我先过牌装弱，钓他转牌自己打出来！', labelPro: '错误对跟注站执行慢打过牌',
+            isBest: false, deltaScore: -20, outcomeTitle: '聪明反被聪明误！李雷转牌继续过牌，150bb 大鱼只刮到 20bb 鱼鳞！',
+            outcomeStory: '慢打只对爱乱开枪的「疯鱼胖弟弟」管用；对被动跟注站慢打，少打一条街就直接少赚大半锅钱！',
+            coachTakeaway: '分清对手再选武器：疯鱼靠诱捕，跟注站靠重锤！'
+          }
+        ]
+      },
+      {
+        handId: '7-2', title: '一向胆小的韩梅梅在河牌突然翻脸下重注！', envTag: '角色剥削战 · 对决韩梅梅',
+        potStart: 48, effectiveStack: 120, heroSeat: 'CO', heroCards: ['A♠', 'K♦'],
+        villains: [{ seat: 'BB', name: '紧弱韩梅梅', persona: '河牌从不敢空手诈唬', cards: ['Q♣', '9♣'], actionText: '河牌突然反打 36bb！', bet: 36 }],
+        board: ['K♥', '8♣', '4♦', '2♣', '7♣'], boardNext: [], equityPct: 5, reqEquityPct: 30,
+        storySteps: [
+          { actor: '你 (关煞 CO)', action: '拿 A♠K♦ 连打翻牌转牌两枪', plainNote: '你中顶对顶踢脚，韩梅梅前两轮一直唯唯诺诺过牌跟注（池48bb）', potAfter: 48 },
+          { actor: '河牌发出 7♣', action: '桌面凑齐三张梅花♣！', plainNote: '一直被动挨打的韩梅梅突然抢先甩出 36bb 重注！', potAfter: 84 }
+        ],
+        promptPlain: '你手里可是顶对最大副牌 A♠K♦！但河牌刚凑齐第 3 张梅花♣，整晚都没诈唬过一次的老实人韩梅梅突然反咬你 36bb 重注！你跟不跟？',
+        promptPro: '持 TPTK A♠K♦ 在后门梅花完成的河牌面，面对零诈唬紧弱玩家突然反主动下注 3/4 池（Donk 36bb），如何剥削决策？',
+        choices: [
+          {
+            labelPlain: '一秒弃牌！老实人在花顺完成张突然反咬重注，100% 是真成梅花同花了！', labelPro: '剥削性秒弃顶对顶踢脚（对手河牌 Donk 诈唬率近 0%）',
+            isBest: true, deltaScore: 25, outcomeTitle: '火眼金睛！韩梅梅果然翻出 Q♣9♣ 后门梅花同花！立省 36bb！',
+            outcomeStory: '理论书会叫你防守一定比例防被偷，但本土牌桌的紧弱玩家河牌突然反主动重注几乎零诈唬，跟注就是白送礼金！',
+            coachTakeaway: '原书 15.4 & 19 章铁律：老实人河牌突然亮剑必有妖，千万别拿「我已经打了很多钱」当借口去送死抓诈唬！'
+          },
+          {
+            labelPlain: '我可是 AK 顶对啊，万一她演我呢？掏 36bb 验验牌！', labelPro: '支付 36bb 好奇心验牌费',
+            isBest: false, deltaScore: -25, outcomeTitle: '花 36bb 买了个寂寞！她亮出梅花同花笑纳你的筹码！',
+            outcomeStory: '明知韩梅梅从不诈唬还要掏钱「验牌」，是本土牌桌最昂贵的坏习惯之一。',
+            coachTakeaway: '管住好奇心省下的每一笔冤枉钱，都直接等于你的纯利润！'
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 8, title: '第8关：终极试炼·鱿鱼大逃杀与护身铠甲', subtitle: '鱿鱼游戏与抗Tilt纪律 · 第12 & 21章', badge: '本土牌桌猎手',
+    lessonGoal: '打通全书最反直觉的鱿鱼游戏终局算账，并穿上永不崩盘的止损铠甲通关毕业！',
+    hands: [
+      {
+        handId: '8-1', title: '只剩最后一条鱿鱼！手拿最烂的 7-2，弃牌居然巨亏？', envTag: '8人鱿鱼游戏决赛 · 每条鱼4bb',
+        potStart: 1.5, effectiveStack: 100, heroSeat: 'SB', heroCards: ['7♠', '2♦'],
+        villains: [{ seat: 'BB', name: '大盲无鱼对手', persona: '和你一样还没抢到鱼', cards: ['Q♥', '8♣'], actionText: '死盯最后一条鱼', bet: 1 }],
+        board: ['A♣', '9♦', '4♠'], boardNext: ['K♥', '3♣'], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '鱿鱼警报！', action: '场上只剩你和大盲没鱼！', plainNote: '8人局其他6人都有鱼，谁输掉这最后一条鱼就要向全场6人各赔4bb+规则罚金，弃牌直接坐等亏 -28bb！', potAfter: 1.5 },
+          { actor: '前面6位有鱼玩家', action: '全部看戏弃牌', plainNote: '轮到小盲位你单挑大盲！低头一看：全场最烂的 7♠2♦（双方各100bb）', potAfter: 1.5 }
+        ],
+        promptPlain: '颠覆直觉的时刻到了！在普通局 7♠2♦ 闭眼秒扔（弃牌=0损失）；但现在是最后一条鱿鱼决战，一旦弃牌直接把鱼拱手让人必亏 -28bb 罚金！你怎么选？',
+        promptPro: '8人普通鱿鱼（4bb/鱼）决赛双无鱼 BvB 单挑（收池额外跃迁价值高达 32bb，弃牌 EV = -28bb），SB 持 7♠2♦（100bb）应弃牌还是直接全下？',
+        choices: [
+          {
+            labelPlain: '直接推 100bb 全下抢鱼！对手大半时候弃牌我白捡鱼，就算被接总期望也比干等着赔 -28bb 少亏！', labelPro: '全下 100bb（总期望 -21.2bb > 弃牌必亏 -28bb，净挽回 +6.8bb！）',
+            isBest: true, deltaScore: 35, outcomeTitle: '神级数学逆袭！大盲拿 Q♥8♣ 不敢接 100bb 生死战弃牌，你用 7-2 绝杀夺鱼反赚全场赏金！',
+            outcomeStory: '原书第12章精算：弃牌必亏 -28bb；直接全下迫使对手只能用极强牌接，综合算完期望是 -21.2bb，比弃牌足足多赚回 6.8bb！',
+            coachTakeaway: '原书第12章精髓：当规则改变了弃牌的代价（弃牌不再等于0），整套起手牌策略都必须跟着规则彻底重塑！'
+          },
+          {
+            labelPlain: '7-2 太烂了怎么能玩，乖乖弃牌认栽吧', labelPro: '按常规局习惯弃牌（直接锁定 -28bb 巨亏）',
+            isBest: false, deltaScore: -25, outcomeTitle: '白送大盲最后一条保命鱿鱼，当场向全桌赔付 28bb 罚金！',
+            outcomeStory: '把「常规局弃牌不亏钱」的死习惯带进鱿鱼决赛圈，等于白白放弃了宝贵的先手施压弃牌率！',
+            coachTakeaway: '永远先算规则奖惩再看手牌大小，这才是真正的本土实战派！'
+          }
+        ]
+      },
+      {
+        handId: '8-2', title: '毕业大考：王炸 AA 刚被疯鱼 7-2 爆冷清台，心跳飙升怎么办？', envTag: '心态与资金防线 · 第21~22章',
+        potStart: 0, effectiveStack: 100, heroSeat: 'BTN', heroCards: ['J♦', '4♣'],
+        villains: [{ seat: 'UTG', name: '疯鱼胖弟弟', persona: '刚用7-2乱买两对爆冷清了你的AA', cards: ['7♣', '2♣'], actionText: '得意洋洋加注挑衅', bet: 6 }],
+        board: ['K♠', 'T♦', '3♣'], boardNext: [], equityPct: null, reqEquityPct: null,
+        storySteps: [
+          { actor: '突发暴击', action: '你的 AA 刚被胖弟弟 7-2 狗运反杀！', plainNote: '你触发单场止损红线，脸颊发烫、心跳加速，脑子里全是「马上重买双倍筹码干死他翻本」！', potAfter: 7.5 },
+          { actor: '下一把发牌', action: '你拿到垃圾牌 J♦4♣，胖弟弟又加注挑衅', plainNote: '90% 的玩家都是在这个瞬间把整月利润一夜送光的……', potAfter: 7.5 }
+        ],
+        promptPlain: '你的 AA 刚被疯鱼乱推 7-2 靠狗运清台，触发了你设定的离场止损线，血液直冲脑门想立刻掏双倍钱跟他死磕翻本！此刻真正的顶尖高手怎么做？',
+        promptPro: '遭遇严重 Bad Beat 触发单场止损线且出现明显生理上头（Tilt）信号，面对疯鱼挑衅如何执行第21章心理盔甲铁律？',
+        choices: [
+          {
+            labelPlain: '微笑祝他好运，果断结账认怂离场！把「运气债」留给明天清醒的自己去收！', labelPro: '严格执行止损离场（识别Tilt信号 → 强制断电停牌）',
+            isBest: true, deltaScore: 40, outcomeTitle: '恭喜通关毕业！你已真正掌握《读懂本土牌桌》的长赢护城河！',
+            outcomeStory: 'AA 翻前赢 7-2 八成五，他靠15%运气爆冷只是暂借「运气债」；但你若带着怒火越级死磕，交出去的就是永远拿不回来的「上头税」！',
+            coachTakeaway: '原书第21~22章终极心法：技术决定你一小时能赢多少，认怂止损的纪律决定你一年下来兜里能留住多少！'
+          },
+          {
+            labelPlain: '咽不下这口气！立刻重买双倍筹码，拿 J♦4♣ 也跟他拼命抢回来！', labelPro: '突破止损线带情绪上头死磕（Tilt 越级翻本）',
+            isBest: false, deltaScore: -40, outcomeTitle: '一夜回到解放前！连输三把情绪失控把整月心血全送光！',
+            outcomeStory: '正如原书序言作者亲历的早期「反复清零」悲剧：压垮你的从不是那一把爆冷，而是爆冷后失控的你自己。',
+            coachTakeaway: '学会在状态不对时随时起身离开牌桌，你才算真正战胜了牌桌！'
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// 高阶进阶篇（第9~14关，共12局原书硬核精华）+ 范围对抗实验室数据
+(function () {
+  'use strict';
+  const ADV = [
+    {
+      id: 9, title: '第9关：翻前攻防升级', subtitle: '3-Bet/4-Bet 与小盲零冷跟 · 第9~11章', badge: '翻前反击',
+      lessonGoal: '掌握为什么小盲位几乎绝不平跟（只选反加或弃牌），以及遇到紧手只用王炸 3-Bet 时怎么果断撤退。',
+      hands: [
+        {
+          handId: '9-1', title: '坐在小盲位面对中位加注：平跟凑热闹还是反加压制？', envTag: '标准局 · 小盲位防守铁律',
+          potStart: 4.5, effectiveStack: 100, heroSeat: 'SB', heroCards: ['A♠', 'J♠'],
+          villains: [
+            { seat: 'HJ', name: '中位常客', persona: '标准加注 3bb', cards: ['K♣', 'Q♦'], actionText: '率先加注 3bb', bet: 3 },
+            { seat: 'BB', name: '大盲虎视眈眈', persona: '随时反加挤压', cards: ['8♥', '8♦'], actionText: '等你表态', bet: 1 }
+          ],
+          board: ['A♦', '7♣', '4♠'], boardNext: ['2♥', '9♣'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '中位常客 (HJ)', action: '加注 3bb', plainNote: '轮到小盲位的你，手里有同花好牌 A♠J♠，但翻牌后你整局都要第一个摸黑先说话', potAfter: 4.5 },
+            { actor: '大盲虎视眈眈 (BB)', action: '尚未表态', plainNote: '如果你只平跟 2.5bb，大盲既能超便宜混进3人池，还能一记重拳挤压把你打飞！', potAfter: 4.5 }
+          ],
+          promptPlain: '你在最倒霉的小盲位拿到同花好牌 A♠J♠，面对中位 3bb 加注，是便宜补 2.5bb 平跟进池，还是直接反加注到 12bb 抢回主动权？',
+          promptPro: '100bb 标准环境 SB 持 A♠J♠ 面对 HJ 3bb Open，为何原书第11章要求 SB 坚持「零冷跟、纯3-Bet或弃牌」？',
+          choices: [
+            {
+              labelPlain: '果断反加注到 12bb！赶走身后大盲、抢回进攻主动权，绝不在小盲做被动沙包！', labelPro: '执行 SB 纯 3-Bet 策略（4x 尺度约 12bb，清走 BB 并夺回主动权）',
+              isBest: true, deltaScore: 25, outcomeTitle: '漂亮抢攻！大盲直接弃掉 88，中位跟注进单挑后被你顶对压制！',
+              outcomeStory: '小盲位置最差，如果只是被动平跟，翻牌后没位置又没主动权，还容易被大盲挤压成3人烂锅；直接反加既打走大盲又缩小筹码底池比！',
+              coachTakeaway: '原书第11章小盲铁律：小盲面对前位加注几乎「零冷跟」，牌够强就狠狠 3-Bet 抢主动，不够强就干脆弃牌！'
+            },
+            {
+              labelPlain: '补 2.5bb 平跟看翻牌多便宜，没必要把锅搞大', labelPro: '在 SB 位被动冷跟注 3bb',
+              isBest: false, deltaScore: -15, outcomeTitle: '大盲乐开花直接挤压到 14bb（或免费进3人池），你全程没位置处处挨打！',
+              outcomeStory: '小盲冷跟是最容易长年失血的漏洞：没位置、没主动权、送大盲白嫖赔率。',
+              coachTakeaway: '小盲不是省钱的地方，要么反客为主 3-Bet，要么果断弃牌！'
+            }
+          ]
+        },
+        {
+          handId: '9-2', title: '整晚没反加过的紧手突然狠加 3-Bet，手里的 AQ 扔不扔？', envTag: '本土私局 · 面对紧手 3-Bet',
+          potStart: 14.5, effectiveStack: 100, heroSeat: 'CO', heroCards: ['A♣', 'Q♦'],
+          villains: [{ seat: 'BTN', name: '紧弱韩梅梅', persona: '一晚上3-Bet率只有2%', cards: ['A♠', 'K♠'], actionText: '反加注到 10bb！', bet: 10 }],
+          board: ['A♥', '9♦', '3♣'], boardNext: ['6♠', '2♦'], equityPct: 26, reqEquityPct: 40,
+          storySteps: [
+            { actor: '你 (关煞 CO)', action: '拿 A♣Q♦ 率先加注 3bb', plainNote: '杂色 AQ 在标准桌是很强的好牌，平时面对正常 3-Bet 绝不会轻言弃牌', potAfter: 4.5 },
+            { actor: '紧弱韩梅梅 (BTN)', action: '罕见反加注到 10bb！', plainNote: '她打了两小时只反加过两次，每次亮牌全都是 QQ、KK、AA 或 AK！', potAfter: 14.5 }
+          ],
+          promptPlain: '手里的 A♣Q♦ 看着很体面，但整晚胆小如鼠的韩梅梅突然反加到 10bb（她的范围几乎只有 QQ/KK/AA/AK）。你该硬接看翻牌还是直接弃牌？',
+          promptPro: 'CO 持 AQo 面对 3-Bet 率仅约 2.5%（纯 QQ+/AK）的极紧对手 3-Bet，按第10章精准剥削应跟注、4-Bet 还是直接弃牌？',
+          choices: [
+            {
+              labelPlain: '果断弃掉 A♣Q♦！撞上 QQ+/AK 你的赢面被死死压制，哪怕中 A 也要输给 AK 整摞筹码！', labelPro: '剥削性直接弃掉 AQo（对抗 QQ+/AK 范围胜率仅 ~26% 且严重反向隐含赔率）',
+              isBest: true, deltaScore: 25, outcomeTitle: '完美避雷！韩梅梅手里果然是 A♠K♠！翻牌出 A 你差点破产！',
+              outcomeStory: '看看翻牌 A♥9♦3♣：如果你面子挂不住硬跟进去，中了顶对 A 反而是噩梦开始，直接撞死在 AK 怀里！',
+              coachTakeaway: '原书第10章本土铁律：面对只用王炸反加的紧手，千万别迷信纸面牌力，勇敢弃掉 AQo/AJs 甚至 JJ，反而小对子看清赔率能去埋伏三条！'
+            },
+            {
+              labelPlain: 'AQ 这么大的牌怎么能被吓跑？跟注 7bb 看翻牌！', labelPro: '照搬标准表硬跟紧手 3-Bet',
+              isBest: false, deltaScore: -20, outcomeTitle: '翻牌发 A♥ 正中下怀，踢脚 Q 被 AK 死死压制血亏大半筹码！',
+              outcomeStory: '对手范围里没有 AJ/AT/KQ 给你赢，你中 A 撞 AK/AA，中 Q 撞 QQ/KK/AA，妥妥的反向隐含赔率牢笼！',
+              coachTakeaway: '牌力永远是相对的，对方范围紧到发指时，AQ 就是一张会咬人的废牌！'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 10, title: '第10关：转牌信息升级', subtitle: '四类转牌与延迟C-Bet · 第14章', badge: '转牌变阵',
+      lessonGoal: '学会看转牌把局面吹向了谁：惊悚高牌帮进攻方收割，听牌完成张提醒你立刻收手控池。',
+      hands: [
+        {
+          handId: '10-1', title: '翻牌双方都怂了过牌，转牌突然掉下一张惊悚大 K！', envTag: '单挑底池 · 转牌延迟进攻',
+          potStart: 6.5, effectiveStack: 100, heroSeat: 'CO', heroCards: ['A♦', 'J♥'],
+          villains: [{ seat: 'BB', name: '大盲玩家', persona: '翻牌防守偏宽', cards: ['8♣', '7♣'], actionText: '转牌再次过牌', bet: 0 }],
+          board: ['9♣', '7♠', '4♥', 'K♦'], boardNext: ['2♠'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '翻牌 9♣7♠4♥', action: '大盲过牌 → 你也过牌控池', plainNote: '低张牌面有利于大盲，你拿 A♦J♥ 没中对子，翻牌乖乖过牌不乱偷', potAfter: 6.5 },
+            { actor: '转牌发出 K♦！', action: '大盲再次过牌示弱', plainNote: '这张高牌 K♦ 瞬间改变了战场归属！你的翻前范围里藏着大把 K，大盲连过两次明显虚弱！', potAfter: 6.5 }
+          ],
+          promptPlain: '翻牌低张 9♣7♠4♥ 对你不利你忍住没偷，现在转牌掉下一张大 K♦，大盲再次过牌示弱！你的 A♦J♥ 虽然还是高牌，要不要现在出手开延迟枪？',
+          promptPro: 'CO vs BB 在 9♣7♠4♥ 翻牌双方过牌，转牌发惊悚高牌 K♦ 且 BB 再次过牌，何时发动延迟 C-Bet（Delayed C-Bet）？',
+          choices: [
+            {
+              labelPlain: '趁机果断下注 2/3 底池（约 4.5bb）延迟进攻！借这张 K♦ 的威慑力直接拿下底池！', labelPro: '发动延迟 C-Bet 2/3 池（利用高牌惊悚张夺回范围优势）',
+              isBest: true, deltaScore: 20, outcomeTitle: '一击必杀！大盲手里中对 8♣7♣ 被大 K 吓得直接弃牌！',
+              outcomeStory: '翻牌你在不利面过牌省了钱，转牌 K♦ 让你的范围瞬间反超，对手连续过牌基本排除了强牌，此刻开一枪成功率奇高！',
+              coachTakeaway: '原书 14.2 延迟 C-Bet 精髓：翻牌不必硬抢，等转牌掉下有利高牌且对手再度示弱，才是性价比最高的偷池窗口！'
+            },
+            {
+              labelPlain: '我又没中 K，继续老实过牌看免费河牌吧', labelPro: '放弃高胜率延迟 C-Bet 窗口',
+              isBest: false, deltaScore: -10, outcomeTitle: '错过绝佳偷池机会，河牌摊牌输给对手的一对 7！',
+              outcomeStory: '你的 AJ 摊牌打不赢他的一对 7，白白放弃了转牌最恐怖的高牌故事，把原本能赢的锅拱手让人。',
+              coachTakeaway: '德扑不只是比谁手里真有 K，更是比谁的故事更能代表这张 K！'
+            }
+          ]
+        },
+        {
+          handId: '10-2', title: '转牌凑齐第三张红桃！手握顶对还能继续闭眼开第二枪吗？', envTag: '3人多人底池 · 听牌完成张',
+          potStart: 28, effectiveStack: 120, heroSeat: 'HJ', heroCards: ['A♠', 'Q♣'],
+          villains: [
+            { seat: 'CO', name: '关煞玩家', persona: '翻牌跟注', cards: ['J♥', '9♥'], actionText: '转牌等你表态', bet: 0 },
+            { seat: 'BB', name: '大盲玩家', persona: '买花常客', cards: ['Q♦', 'T♣'], actionText: '先过牌观望', bet: 0 }
+          ],
+          board: ['Q♥', '8♥', '4♠', '3♥'], boardNext: ['6♦'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '翻牌 Q♥8♥4♠', action: '你打半池，两家双双跟注！', plainNote: '3人池你中了顶对 A♠Q♣，但竟然有两家一起跟了你的翻牌下注（池28bb）', potAfter: 28 },
+            { actor: '转牌发出 3♥！', action: '桌面凑齐三张红桃♥！', plainNote: '手里没带任何红桃，3人池里只要有一家买花，你的顶对瞬间几乎听死！', potAfter: 28 }
+          ],
+          promptPlain: '3个人进了转牌，桌上刚凑齐三张红桃♥，你手里 A♠Q♣ 连一张红桃都没有！大盲过牌了，你还要硬着头皮继续开第二枪收价值吗？',
+          promptPro: '3人底池转牌完成同花（3♥），你持无红桃阻断的顶对顶踢脚 A♠Q♣，面对 BB 过牌与身后 CO 待行动，应第二枪 C-Bet 还是过牌控池？',
+          choices: [
+            {
+              labelPlain: '立刻踩刹车过牌控池！3人池同花面继续下注只会把弱牌赶跑、把真同花喂胖！', labelPro: '转牌果断过牌控池（遵守14.4多人池听牌完成张简化铁律）',
+              isBest: true, deltaScore: 20, outcomeTitle: '及时止损！身后关煞位早已凭 J♥9♥ 成红桃同花正等你自投罗网！',
+              outcomeStory: '你在完成张果断过牌控住底池，就算身后对手下注也能从容评估弃牌，绝不自己掏20bb替别人的同花主动送大礼！',
+              coachTakeaway: '原书 14.4 铁律：转牌一旦掉下「同花/顺子完成张」，单对牌力立刻降级，尤其在多人池必须果断过牌控池！'
+            },
+            {
+              labelPlain: '我可是顶对大踢脚 AQ，继续打 20bb 吓跑买花的人！', labelPro: '无视完成张在多人池强开第二枪 20bb',
+              isBest: false, deltaScore: -20, outcomeTitle: '人家的同花已经成了，哪还怕你吓唬？关煞位直接反加把你清飞！',
+              outcomeStory: '听牌没成之前叫保护，听牌已经成牌之后再重注只会精准喂饱已经中同花的对手！',
+              coachTakeaway: '听牌完成了就别再谈「保护顶对」，先问问自己还能从哪些更弱的牌身上收到钱！'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 11, title: '第11关：河牌终局博弈', subtitle: '薄价值、抓诈唬与超池极化 · 第15章', badge: '河牌杀手',
+      lessonGoal: '破解新手最大误区：薄价值不是「下小注」，河牌满池/超池只属于顶级强牌或精挑阻断牌。',
+      hands: [
+        {
+          handId: '11-1', title: '河牌拿个顶对一般副牌：该过牌保平安，还是勇敢拿「薄价值」？', envTag: '单挑底池 · 河牌薄价值',
+          potStart: 18, effectiveStack: 100, heroSeat: 'BTN', heroCards: ['Q♥', '9♠'],
+          villains: [{ seat: 'BB', name: '大盲玩家', persona: '常规防守，转牌没反击', cards: ['Q♦', '6♦'], actionText: '河牌再次过牌', bet: 0 }],
+          board: ['Q♣', '8♦', '3♠', '2♥', '5♣'], boardNext: [], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '前两条街回顾', action: '翻牌你打1/3池他跟 → 转牌双方过牌', plainNote: '干净彩虹面 Q♣8♦3♠2♥5♣，对手连续两条街过牌，大概率是一张弱Q、一对8或小口袋对', potAfter: 18 },
+            { actor: '河牌 5♣', action: '大盲第三次过牌', plainNote: '你手里的 Q♥9♠ 是中等顶对，赢他所有 Q7/Q6/8x/77，只怕极少数 QJ/QT', potAfter: 18 }
+          ],
+          promptPlain: '牌面极度干燥，对手转河连过两次示弱。你拿 Q♥9♠ 顶对一般副牌，要不要为了防极少数更大Q直接过牌摊牌，还是勇敢打 2/3 底池收「薄价值」？',
+          promptPro: 'BTN 持 Q♥9♠ 在干燥面 Q♣8♦3♠-2♥-5♣，转牌过牌后河牌面对 BB 过牌，为何原书 15.3 强调此处应打 2/3~3/4 池薄价值？',
+          choices: [
+            {
+              labelPlain: '勇敢打 2/3 底池（12bb）榨取薄价值！他兜里弱Q和一对8多得多，不打就白丢利润！', labelPro: '河牌下注 2/3 底池薄价值（「薄」指牌力逼近价值底线，而非尺度要小）',
+              isBest: true, deltaScore: 25, outcomeTitle: '高手利润密码！大盲的 Q♦6♦ 嘀咕着还是乖乖掏出 12bb 买单！',
+              outcomeStory: '新手总怕万一撞上更大的 QJ 而选择过牌保平安，殊不知高手和普通人最大的赢率差距，全来自河牌敢不敢多收这一枪薄价值！',
+              coachTakeaway: '原书 15.3 铁律：「薄价值」的薄是指你牌力不算无敌但仍领先对手跟注范围过半，尺度照样敢打 2/3 池，别下个蚊子腿小注！'
+            },
+            {
+              labelPlain: '踢脚 9 太小了怕撞上 QJ/QT，还是免费过牌稳稳看摊牌吧', labelPro: '河牌漏价值过牌（Missed Value）',
+              isBest: false, deltaScore: -15, outcomeTitle: '稳是稳了，但白白少赚对手 Q♦6♦ 整整 12bb！',
+              outcomeStory: '你因为恐惧极小概率被反超，放弃了超高概率赢钱的薄价值下注，长此以往赢率会被严重拖垮。',
+              coachTakeaway: '河牌只要对手会跟注的牌里超过一半比你弱，就必须果断伸手要钱！'
+            }
+          ]
+        },
+        {
+          handId: '11-2', title: '河牌超级大招：什么时候能打出 1.5 倍甚至 2 倍超池重炮？', envTag: '深筹河牌 · 1.5x 超池极化',
+          potStart: 40, effectiveStack: 140, heroSeat: 'CO', heroCards: ['J♠', 'Q♠'],
+          villains: [{ seat: 'BB', name: '跟注站李雷', persona: '顶对两对绝不弃牌', cards: ['K♦', 'T♣'], actionText: '河牌过牌准备抓诈', bet: 0 }],
+          board: ['K♣', 'T♦', '9♠', '4♥', '2♣'], boardNext: [], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '河牌定型', action: '底池 40bb，剩 100bb 后手', plainNote: '你在干燥 K-T-9-4-2 牌面手持 J♠Q♠ 稳坐全场无敌最大顺子（坚果牌）！', potAfter: 40 },
+            { actor: '跟注站李雷 (BB)', action: '前两街都秒跟，河牌过牌', plainNote: '李雷手里大概率是强 K 或两对，他觉得自己很大绝不会轻易扔牌！', potAfter: 40 }
+          ],
+          promptPlain: '河牌你捧着全场无敌的最大顺子 J♠Q♠，底池 40bb，对面是拿两对绝不肯弃牌的李雷。常规打半池 20bb 还是直接祭出 1.5~2 倍超池（60~80bb）重炮？',
+          promptPro: '深筹河牌持绝对坚果顺子 J♠Q♠ 对阵范围封顶的跟注站，按第15.6节超池下注原理如何最大化收益？',
+          choices: [
+            {
+              labelPlain: '祭出 1.5~2 倍超池重炮（砸 70bb）！坚果牌配跟注站，就是要把能榨的油榨到最后一滴！', labelPro: '执行河牌超池价值下注（1.75x 底池 70bb，两极化坚果收割）',
+              isBest: true, deltaScore: 30, outcomeTitle: '一炮轰翻全场！李雷捧着 K♦T♣ 顶两对咬牙秒跟，净赚 +70bb！',
+              outcomeStory: '普通人习惯性打个 25bb 半池就满足了，但河牌超池只给「绝对坚果」或「精挑阻断牌诈唬」准备；注意换成普通顶对 AK 就绝不能打超池！',
+              coachTakeaway: '原书 15.6 铁律：河牌超池（1.25x~2x）的两条红线：① 自己必须有绝对坚果优势（绝不用一对打超池）；② 对手范围封顶且有强牌不愿弃！'
+            },
+            {
+              labelPlain: '打 20bb 半池意思一下，怕打太大把李雷吓跑了', labelPro: '坚果牌面对跟注站尺度过于保守（仅打 50% 池）',
+              isBest: false, deltaScore: -15, outcomeTitle: '李雷秒跟了你 20bb，但你活生生把桌上原本能多赢的 50bb 留在了他兜里！',
+              outcomeStory: '面对拿了两对的李雷，打 20bb 和打 70bb 他几乎都会跟，少收的 50bb 就是白丢的巨大价值。',
+              coachTakeaway: '抓到全场最大牌碰上头铁对手，尺度一定要敢下狠手！'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 12, title: '第12关：3-Bet 底池与慢打红线', subtitle: '低 SPR 战场与慢打禁区 · 第16~17章', badge: '节奏大师',
+      lessonGoal: '搞懂 3-Bet 大底池为什么筹码底池比骤降、用 1/3 小注就能轻松打光，以及慢打的绝对红线。',
+      hands: [
+        {
+          handId: '12-1', title: '3-Bet 大底池只有 4 倍后手（低 SPR）：翻牌高牌面怎么开枪？', envTag: '3-Bet 单挑底池 · SPR ≈ 4.4',
+          potStart: 20, effectiveStack: 88, heroSeat: 'BTN', heroCards: ['A♦', 'Q♦'],
+          villains: [{ seat: 'CO', name: '关煞常客', persona: '跟注你的 3-Bet', cards: ['J♠', 'J♣'], actionText: '过牌看你表态', bet: 0 }],
+          board: ['K♣', '6♦', '3♠'], boardNext: ['8♥', '4♦'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '翻前交火', action: 'CO 加 3bb → 你 3-Bet 10bb → CO 跟注', plainNote: '底池瞬间涨到 20bb，双方各剩 88bb（筹码底池比 SPR 只有 4.4，两枪半就能打光全下！）', potAfter: 20 },
+            { actor: '翻牌 K♣6♦3♠', action: '极度干燥的 K 高牌面，对手过牌', plainNote: '你是 3-Bet 进攻方，手里有大量 AA/KK/AK；就算你手里是没中对子的 A♦Q♦，你的牌面威慑力也极强！', potAfter: 20 }
+          ],
+          promptPlain: '这是一个 3-Bet 大底池（锅 20bb，剩 88bb 后手），翻牌发干燥的 K♣6♦3♠，你拿 A♦Q♦ 没中 K。应该放弃过牌、狠砸 2/3 大注，还是用 1/4~1/3 小注全范围施压？',
+          promptPro: '3-Bet 底池（SPR≈4.4）在极干燥优势面 K♣6♦3♠，原书第17章为何推荐进攻方用近 90% 范围高频打 1/4~1/3 小尺度 C-Bet？',
+          choices: [
+            {
+              labelPlain: '用 1/3 底池（约 6.5bb）小注高频进攻！3-Bet 池底池已经够大，小注照样逼得他 JJ/TT/QQ 极度难受！', labelPro: '高频小尺度 C-Bet（1/4~1/3 池，利用低 SPR 与巨大范围优势全场施压）',
+              isBest: true, deltaScore: 25, outcomeTitle: '四两拨千斤！就算拿超强牌也能用 1/3→2/3→全下轻松打光，拿 AQ 还能超低成本抢池！',
+              outcomeStory: '3-Bet 底池不需要翻牌就砸重注造池（SPR 只有 4~5，小注起步到河牌照样能推光全下），且 1/3 小注让对手大量中小口袋对进退两难！',
+              coachTakeaway: '原书第17章 3-Bet 底池核心：低 SPR 意味着「小注就能轻松打光」，干燥优势面大胆高频用 1/4~1/3 小注收割全场！'
+            },
+            {
+              labelPlain: '这是大底池，没中 K 就赶紧过牌放弃，或者中牌时必须打满池 20bb！', labelPro: '3-Bet 池误用过大尺度或过度被动过牌',
+              isBest: false, deltaScore: -15, outcomeTitle: '错失 3-Bet 池最赚钱的高频小注红利！',
+              outcomeStory: '3-Bet 池翻牌打满池会让你的诈唬成本高到离谱，完全没必要在 SPR=4.4 时把底池一次推爆。',
+              coachTakeaway: '记住 3-Bet 池尺度和普通池相反：底池本来就大，翻牌尺度反而应该变小！'
+            }
+          ]
+        },
+        {
+          handId: '12-2', title: '天顺 A♠K♣ 遇上超湿牌面 T♥J♥Q♠：能不能装弱慢打？', envTag: '慢打红线测试 · 第16章',
+          potStart: 15, effectiveStack: 150, heroSeat: 'CO', heroCards: ['A♠', 'K♣'],
+          villains: [{ seat: 'BB', name: '大盲玩家', persona: '常规玩家', cards: ['Q♦', '9♥'], actionText: '过牌看你', bet: 0 }],
+          board: ['T♥', 'J♥', 'Q♠'], boardNext: ['8♥', '4♥'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '翻牌发出 T♥J♥Q♠！', action: '你直接天成全场最大顺子！', plainNote: '手握 A♠K♣ 天顺看起来威风凛凛，但仔细看桌面：两张红桃♥，而且任意 K/9/8 都会让牌面变天！', potAfter: 15 },
+            { actor: '大盲玩家 (BB)', action: '过牌交给你', plainNote: '很多人拿到天顺就手痒想「过牌装弱放他一马」……', potAfter: 15 }
+          ],
+          promptPlain: '你翻牌直接中了全场最大天顺 A♠K♣！但牌面是 T♥J♥Q♠（带两张红桃且极度连接）。此刻你该装弱过牌设套，还是立刻重锤快打？',
+          promptPro: '持天顺 A♠K♣ 在极端湿润动态面 T♥J♥Q♠，根据第16章慢打七大黄金法则，应慢打还是直接快打重注？',
+          choices: [
+            {
+              labelPlain: '绝不慢打！立刻重注 2/3~3/4 底池！牌面太湿，送免费牌一出红桃或公对立刻乐极生悲！', labelPro: '严禁湿润面慢打！直接快打拿足价值并向红桃听牌高价收费',
+              isBest: true, deltaScore: 25, outcomeTitle: '惊险避坑！看看后面发出的 8♥ 和 4♥——如果翻牌过牌送免费牌就被反杀清台了！',
+              outcomeStory: '这种超级湿润面，对手手里的两对、红桃听牌、带9/8顺子听牌都会开心跟注你的大注！慢打只会白送对手免费反超你的门票！',
+              coachTakeaway: '原书第16章慢打黄金四前提：仅限「极强不易被反超 + 极干牌面 + 对手是爱乱开的疯鱼 + 单挑池」才慢打，湿面和多人池一律快打！'
+            },
+            {
+              labelPlain: '天顺无敌！先过牌装弱等对手转牌中牌再收割！', labelPro: '湿润动态面强行慢打送免费转牌',
+              isBest: false, deltaScore: -25, outcomeTitle: '白送免费转牌 8♥，牌面瞬间四张连牌+三张红桃，你的天顺当场贬值成废纸！',
+              outcomeStory: '你以为自己在放长线钓大鱼，其实是白送对手一张免费抽奖券反杀你，而且吓得两对河牌不敢付钱了。',
+              coachTakeaway: '记住慢打第一红线：牌面越湿，越要快打收费！'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 13, title: '第13关：范围对抗与阻断牌', subtitle: 'Range vs Range 四象限与 Blocker · 第18章', badge: '透视范围',
+      lessonGoal: '告别「只盯着自己手里两张牌」的初级视角，学会站在整副阵容对撞（范围优势×坚果优势）和阻断牌高度降维打击！',
+      hands: [
+        {
+          handId: '13-1', title: '范围对抗实战：CO 拿高牌在 7♥6♥5♠ 低连面撞上大盲阵容！', envTag: '范围对抗四象限 · 第18.4节',
+          potStart: 6.5, effectiveStack: 100, heroSeat: 'CO', heroCards: ['A♣', 'Q♦'],
+          villains: [{ seat: 'BB', name: '大盲玩家', persona: '防守包含大量中小连张', cards: ['8♣', '4♣'], actionText: '过牌设伏等你开枪', bet: 0 }],
+          board: ['7♥', '6♥', '5♠'], boardNext: ['2♦', '9♠'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '翻前交手', action: '你 CO 加注 3bb → 大盲跟注', plainNote: '停下来对比双方「整副可能手牌阵容」：你满手高牌大对，大盲满手 89/94/84/76/65/77/66/55！', potAfter: 6.5 },
+            { actor: '翻牌 7♥6♥5♠', action: '大盲过牌', plainNote: '这块低张连牌同花面完美契合大盲阵容！你既没「整体范围优势」，又没「坚果优势」（双劣势象限）！', potAfter: 6.5 }
+          ],
+          promptPlain: '不要只看自己手里的 A♣Q♦！把你和大盲的「全部可能牌库」放上天平对比：7♥6♥5♠ 上大盲的天顺、两对、暗三条比你多得多（双劣势）。翻牌你该怎么打？',
+          promptPro: 'CO vs BB 在低张连接同花面 7♥6♥5♠（进攻方既无范围优势又无坚果优势，属 18.4.2 第四象限），你的整体 C-Bet 策略应如何？',
+          choices: [
+            {
+              labelPlain: '高频过牌控池！双劣势牌面绝不盲目持续下注，把 7♥6♥5♠ 主动权收回来保平安！', labelPro: '执行第四象限铁律：整体极度谨慎，高频随后过牌控池（Check Back）',
+              isBest: true, deltaScore: 30, outcomeTitle: '范围思维觉醒！大盲果然拿 8♣4♣ 天顺在等过牌-加注打飞你的 C-Bet！',
+              outcomeStory: '新手习惯性「翻前我加注，翻牌必须 C-Bet 偷一枪」，但在双劣势牌面盲目开枪，等于拿着木棒去撞大盲满手顺子两对的坦克阵！',
+              coachTakeaway: '原书 18.4 范围对抗四象限：范围优势决定下注频率，坚果优势决定下注尺度；两样都没有时（如 CO 遇 765），直接高频过牌！'
+            },
+            {
+              labelPlain: '翻前我是进攻方，翻牌必须习惯性打 1/3 小注持续施压！', labelPro: '无视范围劣势在 765 湿面高频 C-Bet',
+              isBest: false, deltaScore: -20, outcomeTitle: '正中大盲下怀！对手直接一记过牌-加注 4 倍，把你的 AQ 打得血本无归！',
+              outcomeStory: '这块牌面大盲的顺子、两对、三条和强听牌密度碾压你，高频小注只会被对手高频过牌-加注反杀。',
+              coachTakeaway: '以后别再闭眼 C-Bet，先问自己一句：「这块牌面帮了我的阵容，还是帮了对手的阵容？」'
+            }
+          ]
+        },
+        {
+          handId: '13-2', title: '阻断牌神技：河牌三张同花，手里攥着关键的 A♦ 能不能吓跑对手？', envTag: '阻断牌 Blocker · 第18.5节',
+          potStart: 50, effectiveStack: 100, heroSeat: 'BTN', heroCards: ['A♦', 'K♥'],
+          villains: [{ seat: 'BB', name: '大盲常客', persona: '中等牌力会尊重重注', cards: ['J♣', 'T♦'], actionText: '河牌过牌', bet: 0 }],
+          board: ['Q♦', '9♦', '4♠', '2♣', '7♦'], boardNext: [], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '河牌发出 7♦！', action: '桌面凑齐三张方块♦', plainNote: '你手里是高张 A♦K♥ 没有中任何对子（摊牌注定输）。但请注意：全场唯一能凑成最大方块同花（坚果同花）的 A♦，就死死攥在你手里！', potAfter: 50 },
+            { actor: '大盲常客 (BB)', action: '河牌过牌示弱', plainNote: '因为你拿着 A♦，大盲手里绝对不可能有「最大坚果同花」，他最怕你代表这把同花！', potAfter: 50 }
+          ],
+          promptPlain: '河牌三张方块♦凑齐，你 A♦K♥ 没中对子摊牌必输。但你手里死死攥着那张能凑最大同花的 A♦（阻断牌）。此刻过牌认输，还是借这张 A♦ 下大注诈唬抢池？',
+          promptPro: '河牌三同花面你持高张 A♦K♥（阻断对手坚果同花组合），面对 BB 过牌，是否利用阻断效应（Blocker Effect）执行大尺度河牌诈唬？',
+          choices: [
+            {
+              labelPlain: '果断打 3/4 池（37bb）大胆诈唬！手握 A♦ 意味着他绝不可能有最大同花，他手里的两对或小同花一定极度害怕！', labelPro: '执行阻断牌大尺度河牌诈唬（利用 A♦ 剔除对手坚果跟注组合）',
+              isBest: true, deltaScore: 30, outcomeTitle: '阻断牌神操作！大盲捧着顺子听牌失败的 J♣T♦ 不敢接 37bb，乖乖弃牌！',
+              outcomeStory: '因为你拿着关键的 A♦，你代表坚果同花的故事完美可信，同时又确定对手手里不可能捏着坚果同花来反杀你！',
+              coachTakeaway: '原书 18.5 阻断牌精髓：河牌诈唬最优选不是纯空气，而是「能阻断对手强牌跟注、且不阻断对手弱牌弃牌」的关键大牌（如三同花面的 A）！'
+            },
+            {
+              labelPlain: '我连个对子都没有，直接过牌认输算了', labelPro: '放弃完美阻断牌河牌诈唬机会',
+              isBest: false, deltaScore: -15, outcomeTitle: '摊牌输给大盲的 J 高牌（或一对），白白错失阻断牌绝杀机会！',
+              outcomeStory: '空手过牌意味着这锅 50bb 拱手让人，你浪费了全场最具威慑力的一张阻断牌。',
+              coachTakeaway: '学会看阻断牌，你就能在桌上找到对手永远无法反驳的完美诈唬时机！'
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 14, title: '第14关：GTO 均衡与动态剥削', subtitle: '博弈论纳什平衡与混合策略简化 · 第20章', badge: 'GTO 宗师',
+      lessonGoal: '看透顶级 GTO 理论的本质：面对高手用均衡防守不吃亏，面对本土玩家漏洞则果断剥削赢大钱。',
+      hands: [
+        {
+          handId: '14-1', title: 'GTO 混合频率太难记？干燥面如何用「全范围小注」完美简化？', envTag: 'GTO 均衡简化 · 第20.2节',
+          potStart: 6.5, effectiveStack: 100, heroSeat: 'BTN', heroCards: ['A♥', '3♦'],
+          villains: [{ seat: 'BB', name: '顶尖高手', persona: '会用 GTO 软件挑你破绽', cards: ['9♣', '9♠'], actionText: '过牌', bet: 0 }],
+          board: ['T♥', '8♠', '5♦'], boardNext: ['K♣', '2♥'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '翻牌 T♥8♠5♦', action: '大盲高手过牌', plainNote: 'GTO 软件跑出来这块牌面的策略极度复杂：每手牌都需要 41% 打1/3、32% 过牌、27% 打2/3混合！', potAfter: 6.5 },
+            { actor: '教练锦囊', action: '人脑难以模拟复杂百分比', plainNote: '原书第20章提出精简黄金法：在此类牌面用「100% 全范围打 1/3 池」，损失的 EV 极低却能彻底避免出错！', potAfter: 6.5 }
+          ],
+          promptPlain: '面对顶级高手，GTO 软件建议你极其复杂的混合频率打法。为了在实战中不出错又能稳赢，原书第20章推荐的「降维简化打法」是什么？',
+          promptPro: '在 T♥8♠5♦ 牌面面对 GTO 高手，按第20章混合策略简化原理（Simplification），实战中最优平衡执行方案是什么？',
+          choices: [
+            {
+              labelPlain: '全范围 100% 统一打 1/3 底池！既不让高手看穿你的牌力强弱，又极其好记零出错！', labelPro: '执行全范围 100% 高频小尺度（33% 池）C-Bet 简化策略',
+              isBest: true, deltaScore: 25, outcomeTitle: '大道至简！完美隐藏了强弱牌力，高手抓不到你任何破绽！',
+              outcomeStory: '把复杂的多尺度混合简化为单一频率，是职业选手的真实标配：EV 损失往往小于 0.1bb，却彻底杜绝了人脑记不住频率导致的致命漏洞！',
+              coachTakeaway: '原书第20章：GTO 的真正智慧不是死背小数点后百分比，而是在关键节点找到简洁、无漏洞的「平衡基准简化版」！'
+            },
+            {
+              labelPlain: '拿强牌就打满池，拿空气就过牌放弃', labelPro: '尺度与牌力强弱严重绑定（暴露明显强弱马脚）',
+              isBest: false, deltaScore: -20, outcomeTitle: '被高手看穿底牌！你一打满池高手立刻弃牌，你一过牌高手立刻重锤偷池！',
+              outcomeStory: '在顶尖高手面前，用下注尺度把自己的牌力明牌告诉对手，等于把自己的底牌主动亮给了对方。',
+              coachTakeaway: '面对高手时，下注尺度应该只取决于牌面结构，而不是你手里的牌力！'
+            }
+          ]
+        },
+        {
+          handId: '14-2', title: '动态剥削：对手面对过牌加注总是秒弃，如何精准偏离 GTO 赢大钱？', envTag: '动态剥削循环 · 第20.3节',
+          potStart: 10, effectiveStack: 100, heroSeat: 'BB', heroCards: ['7♠', '6♠'],
+          villains: [{ seat: 'BTN', name: '弃牌过高型玩家', persona: '面对过牌加注弃牌率高达 75%', cards: ['A♣', 'J♦'], actionText: 'C-Bet 1/3 池', bet: 3.3 }],
+          board: ['K♠', '8♦', '2♣'], boardNext: ['4♥', '9♦'], equityPct: null, reqEquityPct: null,
+          storySteps: [
+            { actor: '庄位对手 (BTN)', action: '翻牌 C-Bet 3.3bb', plainNote: '数据显示：这位常客面对过牌-加注（Check-Raise）时有高达 75% 的概率弃牌（GTO 平衡标准约为 45%）！', potAfter: 13.3 },
+            { actor: '你 (大盲 BB)', action: '持 7♠6♠ 没中牌', plainNote: '按 GTO 均衡打法，7♠6♠ 在这里本来应该老老实实弃牌或跟注', potAfter: 13.3 }
+          ],
+          promptPlain: '你在大盲拿 7♠6♠ 啥也没中。但对面庄位玩家有个致命漏洞：只要被反加注，他就有 75% 概率吓得扔牌！你要守 GTO 规矩弃牌，还是针对漏洞直接过牌-加注诈唬？',
+          promptPro: '面对 C-Bet 遭遇过牌加注弃牌率高达 75% 的对手，如何在 K♠8♦2♣ 面执行 20.3 节动态剥削五步循环？',
+          choices: [
+            {
+              labelPlain: '针对他的漏洞，立刻过牌-加注到 11bb 诈唬！他 75% 都会吓得扔掉高牌！', labelPro: '执行剥削性过牌-加注诈唬（大幅拓宽诈唬频率剥削其过高弃牌率）',
+              isBest: true, deltaScore: 30, outcomeTitle: '精准剥削成功！对手 A♣J♦ 没中 K 秒弃，你成功收下底池！',
+              outcomeStory: '因为对手弃牌率远超平衡标准，你哪怕拿着纯空气 7♠6♠ 去过牌加注，期望值依然暴涨！这就是精准剥削的优势引擎！',
+              coachTakeaway: '原书第20章动态剥削：用 GTO 做防守底盘，一旦发现对手明显偏离平衡（弃牌太多或跟注太多），立刻精准偏离去痛打他的软肋！'
+            },
+            {
+              labelPlain: '我是 GTO 信徒，7♠6♠ 没中牌按规矩只能弃牌', labelPro: '机械执行均衡策略，放弃剥削机会',
+              isBest: false, deltaScore: -10, outcomeTitle: '放弃了对手高达 75% 的超额弃牌提款机！',
+              outcomeStory: '你死守理论平衡，导致对手的高弃牌率漏洞没被利用，白白放走了最容易赚的超额利润。',
+              coachTakeaway: '牌桌上赢钱靠的是精准剥削对手犯的错，而不是死守书本平衡！'
+            }
+          ]
+        }
+      ]
+    }
+  ];
+  if (Array.isArray(window.CAMPAIGN_LEVELS)) {
+    window.CAMPAIGN_LEVELS.push(...ADV);
+  }
+})();
+
+// 范围对抗实验室：四象限牌面数据 + 渲染（挂到 window，engine.js 调用）
+(function () {
+  'use strict';
+  window.RANGE_LAB = [
+    { board: ['A♠','K♣','5♥'], who: 'UTG 加注 vs BTN 跟注', quad: '① 双优势', rA: 62, nA: 75,
+      play: '高频 + 大尺度下注', why: 'UTG 范围里塞满 AA/KK/AK，BTN 这些牌早就 3-Bet 了；整体强、顶端也强，放心多打、打大。' },
+    { board: ['J♥','J♣','7♠'], who: 'HJ 加注 vs BB 跟注', quad: '② 有范围无坚果', rA: 58, nA: 50,
+      play: '高频 + 小尺度（1/3 池）', why: '你整体高牌更多占优，但双方都有不少 Jx 明三条，顶端打平。所以多打，但别打大。' },
+    { board: ['4♣','5♠','7♦'], who: 'CO 开池 vs BB 跟注（翻牌双过，转牌白板）', quad: '③ 无范围有坚果', rA: 47, nA: 70,
+      play: 'BB 用两极化重注', why: '整体强弱差不多，但 36/68 顺子和小暗三基本只在 BB 手里。BB 拿坚果配听牌下重注，中等牌直接过牌。' },
+    { board: ['7♥','6♥','5♠'], who: 'CO 加注 vs BB 跟注', quad: '④ 双劣势', rA: 42, nA: 25,
+      play: 'CO 高频过牌控池', why: '低连同花面全是 BB 的 89/84/76/65/小对子。CO 整体弱、顶端也弱，硬打 C-Bet 就是送去被过牌加注。' }
+  ];
+  window.renderRangeLab = function (idx, esc, renderCard) {
+    const L = window.RANGE_LAB, it = L[idx] || L[0];
+    const btns = L.map((b, i) =>
+      `<button class="mode-toggle-btn ${i === idx ? 'on' : ''}" data-act="range-board" data-idx="${i}">${esc(b.quad)}</button>`).join('');
+    const bar = (lb, v, col) => `<div style="font-size:12px;margin-top:8px">${lb}：<b>${v}%</b></div>` +
+      `<div class="meter-bar"><div class="meter-fill" style="width:${v}%;background:${col}"></div><div class="meter-line" style="left:50%"></div></div>`;
+    return `<div class="coach-bubble"><b>🔭 范围对抗是什么：</b>别只看自己两张牌，把双方「所有可能的手牌」各自装成一副牌库，再看这块公共牌帮了谁。` +
+      `两个问题定打法：<b>整体谁强（范围优势）决定多打还是少打</b>；<b>最顶端的巨牌谁多（坚果优势）决定打大还是打小</b>。</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${btns}</div>` +
+      `<div class="poker-stage" style="min-height:180px;padding:24px"><div class="felt-oval" style="min-height:140px">` +
+      `<div class="pot-badge">${esc(it.who)}</div><div class="board-row">${it.board.map(c => renderCard(c, 'deal-anim')).join('')}</div></div></div>` +
+      `<div class="meter-box">${bar('翻前加注方的整体赢面（范围优势，过 50% 线即占优）', it.rA, 'linear-gradient(90deg,#3b82f6,#22c55e)')}` +
+      `${bar('最强巨牌里加注方的占比（坚果优势）', it.nA, 'linear-gradient(90deg,#f59e0b,#ef4444)')}` +
+      `<div style="margin-top:10px;font-size:15px;font-weight:800;color:var(--gold)">🎯 打法：${esc(it.play)}</div>` +
+      `<p style="font-size:13px;margin:6px 0 0">${esc(it.why)}</p>` +
+      `<p style="font-size:11px;color:var(--txt-muted);margin:6px 0 0">注：百分比为示意强弱方向，帮你建立直觉，非精确 Solver 数值。</p></div>`;
+  };
+})();
+
+/* Zero-Jargon Beginner Poker Engine */
+(function () {
+  'use strict';
+  const STORE_KEY = 'poker_zero_jargon_v1';
+  const RANKS_13 = ['A','K','Q','J','T','9','8','7','6','5','4','3','2'];
+  const LV_RANKS = [
+    'Lv.1 牌桌萌新','Lv.2 顺位观察员','Lv.3 算账学徒','Lv.4 听牌精算师',
+    'Lv.5 读人捕手','Lv.6 价值猎人','Lv.7 控池大师','Lv.8 本土牌桌猎手'
+  ];
+  const state = {
+    bankroll: 1000, completedHands: {}, langMode: 'plain',
+    soundOn: true, voiceOn: false, theme: 'dark', activeTab: 'play',
+    curLevelIdx: 0, curHandIdx: 0, storyStepIdx: -1,
+    autoTimer: null, chosenIdx: null,
+    radarSeatIdx: 0, radarEnv: 'std', selectedCell: 'AKs',
+    outs: 9, discount: 1, presetId: 'flush', streetMult: 4, betPct: 50,
+    bossIdx: 0, jargonCat: '全部', jargonQuery: '', rangeIdx: 0
+  };
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      ['bankroll','completedHands','langMode','soundOn','voiceOn','theme',
+       'activeTab','curLevelIdx','curHandIdx'].forEach(k => {
+        if (d[k] !== undefined) state[k] = d[k];
+      });
+    } catch (_) {}
+  }
+  function saveState() {
+    try {
+      const p = {
+        bankroll: state.bankroll, completedHands: state.completedHands,
+        langMode: state.langMode, soundOn: state.soundOn,
+        voiceOn: state.voiceOn, theme: state.theme,
+        activeTab: state.activeTab, curLevelIdx: state.curLevelIdx,
+        curHandIdx: state.curHandIdx
+      };
+      localStorage.setItem(STORE_KEY, JSON.stringify(p));
+    } catch (_) {}
+  }
+  let audioCtx = null;
+  function tone(f1, f2, dur, type, vol, delay) {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime + (delay || 0);
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(f1, t0);
+      if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+      g.gain.setValueAtTime(vol || 0.08, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0 + dur + 0.01);
+    } catch (_) {}
+  }
+  function playSfx(kind) {
+    if (!state.soundOn) return;
+    if (kind === 'click') tone(680, 920, 0.045, 'triangle', 0.06);
+    else if (kind === 'card') tone(1100, 280, 0.07, 'triangle', 0.08);
+    else if (kind === 'chip') {
+      tone(2200, 2400, 0.05, 'sine', 0.06, 0);
+      tone(2850, 3000, 0.06, 'sine', 0.06, 0.035);
+    } else if (kind === 'win') {
+      [523, 659, 784, 1046].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.08, i * 0.07));
+    } else if (kind === 'trap') {
+      tone(310, 210, 0.16, 'sawtooth', 0.06, 0);
+      tone(210, 145, 0.22, 'sawtooth', 0.06, 0.13);
+    }
+  }
+  function speakText(txt) {
+    if (!state.voiceOn || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(String(txt).replace(/<[^>]+>/g, ''));
+      u.lang = 'zh-CN';
+      u.rate = 1.08;
+      window.speechSynthesis.speak(u);
+    } catch (_) {}
+  }
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  let jMap = null, jRe = null;
+  function ensureJargon() {
+    if (jRe || !Array.isArray(window.JARGON_DICT)) return;
+    jMap = {};
+    const toks = [];
+    window.JARGON_DICT.forEach(it => {
+      [it.term].concat(it.aliases || []).forEach(k => {
+        if (!k || k.length < 2) return;
+        const low = k.toLowerCase();
+        if (!jMap[low]) { jMap[low] = it; toks.push(k); }
+      });
+    });
+    toks.sort((a, b) => b.length - a.length);
+    const pat = toks.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (pat) jRe = new RegExp(pat, 'gi');
+  }
+  function isWordOk(src, idx, hit) {
+    if (!/^[A-Za-z0-9-]+$/.test(hit)) return true;
+    const p = idx > 0 ? src[idx - 1] : '', n = src[idx + hit.length] || '';
+    return !/[A-Za-z0-9]/.test(p) && !/[A-Za-z0-9]/.test(n);
+  }
+  function highlightJargon(text) {
+    const src = String(text == null ? '' : text);
+    ensureJargon();
+    if (!jRe) return esc(src);
+    let out = '', last = 0, m;
+    jRe.lastIndex = 0;
+    while ((m = jRe.exec(src)) !== null) {
+      const hit = m[0], idx = m.index;
+      if (!isWordOk(src, idx, hit)) continue;
+      const it = jMap[hit.toLowerCase()];
+      if (!it) continue;
+      out += esc(src.slice(last, idx));
+      out += `<span class="jargon-term" data-jterm="${esc(hit.toLowerCase())}">${esc(hit)}</span>`;
+      last = idx + hit.length;
+    }
+    return out + esc(src.slice(last));
+  }
+  function syncTheme() {
+    document.body.classList.toggle('light-theme', state.theme === 'light');
+  }
+  function injectAuxCss() {
+    if (document.getElementById('eng-aux')) return;
+    const st = document.createElement('style');
+    st.id = 'eng-aux';
+    st.textContent = '.poker-stage{padding:62px 28px;min-height:435px}' +
+      '.pcard.slot{background:rgba(255,255,255,.08);border:1.5px dashed rgba(255,255,255,.3);box-shadow:none;color:rgba(255,255,255,.45);font-size:12px}' +
+      '.lv-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}';
+    document.head.appendChild(st);
+  }
+  function closeJargonModal() {
+    const old = document.getElementById('jargon-backdrop');
+    if (old) old.remove();
+  }
+  function showJargonModal(key) {
+    ensureJargon();
+    const it = jMap && jMap[String(key).toLowerCase()];
+    if (!it) return;
+    closeJargonModal();
+    const el = document.createElement('div');
+    el.className = 'tooltip-backdrop';
+    el.id = 'jargon-backdrop';
+    const als = (it.aliases && it.aliases.length) ? `（常见叫法：${esc(it.aliases.join(' / '))}）` : '';
+    el.innerHTML = `<div class="tooltip-modal">` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">` +
+      `<span class="hud-chip-pill">🏷️ ${esc(it.category || '牌桌词')}</span>` +
+      `<button class="mode-toggle-btn" data-act="close-modal">✕ 关闭</button></div>` +
+      `<div style="font-size:17px;font-weight:800;margin-bottom:8px">${esc(it.term)} ` +
+      `<span style="font-size:12px;color:var(--txt-muted)">${als}</span></div>` +
+      `<div style="margin-bottom:8px"><b>🗣️ 大白话解释：</b>${esc(it.plain)}</div>` +
+      `<div style="color:var(--txt-muted);font-size:13px"><b>💡 生活类比：</b>${esc(it.analogy)}</div></div>`;
+    document.body.appendChild(el);
+    speakText(`${it.term}。${it.plain}`);
+  }
+  function renderCard(code, cls) {
+    if (!code || code === '?') return `<div class="pcard hidden-back ${cls || ''}"></div>`;
+    const r = code.slice(0, -1), s = code.slice(-1);
+    const col = (s === '♥' || s === '♦') ? 'red' : 'black';
+    return `<div class="pcard ${col} ${cls || ''}"><span>${esc(r)}</span><span>${esc(s)}</span></div>`;
+  }
+  function stopStoryTimer() {
+    if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; }
+  }
+  function getRankTitle() {
+    const wins = Object.values(state.completedHands || {}).filter(v => v && v.best).length;
+    return LV_RANKS[Math.min(LV_RANKS.length - 1, Math.floor(wins / 2))];
+  }
+  function getCurLevel() {
+    const lvs = window.CAMPAIGN_LEVELS || [];
+    return lvs[state.curLevelIdx] || lvs[0] || { id: 1, hands: [] };
+  }
+  function getCurHand() {
+    const lv = getCurLevel();
+    return (lv.hands && lv.hands[state.curHandIdx]) || (lv.hands && lv.hands[0]) || null;
+  }
+  function renderTopHud() {
+    const wins = Object.values(state.completedHands || {}).filter(v => v && v.best).length;
+    const isPro = state.langMode === 'pro';
+    return `<div class="top-hud"><div class="hud-left">` +
+      `<span class="hud-chip-pill">🏅 ${esc(getRankTitle())}</span>` +
+      `<span class="hud-chip-pill">🪙 记分牌 ${state.bankroll}</span>` +
+      `<span style="font-size:12px;color:var(--txt-muted)">已通关 ${wins}/${(window.CAMPAIGN_LEVELS || []).reduce((s, l) => s + (l.hands || []).length, 0)}</span></div>` +
+      `<div class="hud-right">` +
+      `<button class="mode-toggle-btn ${isPro ? 'on' : ''}" data-act="tog-lang">${isPro ? '📖 人话+黑话对照' : '🗣️ 纯白话'}</button>` +
+      `<button class="mode-toggle-btn ${state.soundOn ? 'on' : ''}" data-act="tog-sound">${state.soundOn ? '🔊 音效' : '🔇 静音'}</button>` +
+      `<button class="mode-toggle-btn ${state.voiceOn ? 'on' : ''}" data-act="tog-voice">${state.voiceOn ? '🎙️ 语音开' : '🎙️ 语音关'}</button>` +
+      `<button class="mode-toggle-btn" data-act="tog-theme">${state.theme === 'dark' ? '☀️ 浅色' : '🌙 深色'}</button>` +
+      `</div></div>`;
+  }
+  function renderNavTabs() {
+    const tabs = [
+      ['play', '🎮 闯关实战桌'], ['radar', '🧭 座位与起手牌雷达'],
+      ['range', '🔭 范围对抗实验室'], ['scale', '⚖️ 算账直觉天平'], ['codex', '🃏 本土对手图鉴 & 词典']
+    ];
+    return `<div class="nav-tabs">` + tabs.map(([id, lb]) =>
+      `<button class="nav-tab ${state.activeTab === id ? 'active' : ''}" data-act="tab" data-tab="${id}">${lb}</button>`
+    ).join('') + `</div>`;
+  }
+  function buildTableSeats(hand) {
+    const ORD = ['SB','BB','STR','UTG','EP','LJ','MP','HJ','CO','BTN'];
+    const used = new Set([hand.heroSeat]);
+    (hand.villains || []).forEach(v => used.add(v.seat));
+    const base = ['SB','BB','UTG', used.has('HJ') && !used.has('MP') ? 'HJ' : 'MP','CO','BTN'];
+    base.forEach(s => used.add(s));
+    const ring = ORD.filter(s => used.has(s));
+    if (!ring.includes(hand.heroSeat)) ring.unshift(hand.heroSeat);
+    const hi = Math.max(0, ring.indexOf(hand.heroSeat));
+    return ring.slice(hi).concat(ring.slice(0, hi));
+  }
+  function isSeatActing(code, vil, hand, step) {
+    if (!step) return code === hand.heroSeat && state.chosenIdx === null;
+    const a = String(step.actor || '');
+    if (code === hand.heroSeat && (a.includes('你') || /hero/i.test(a))) return true;
+    if (vil && vil.name && a.includes(vil.name)) return true;
+    return a.toUpperCase().includes(code);
+  }
+  function seatPosInfo(i, n) {
+    const m = n <= 6 ? [0,2,3,4,6,7] : (n === 7 ? [0,2,3,4,5,6,7] : [0,1,2,3,4,5,6,7,8]);
+    return {
+      cls: `seat-pos-${m[i] != null ? m[i] : i % 9}`,
+      sty: (n <= 6 && i === 3) ? ' style="left:50%"' : ''
+    };
+  }
+  function renderSeatNode(code, i, n, hand, step) {
+    const vil = (hand.villains || []).find(v => v.seat === code);
+    const act = isSeatActing(code, vil, hand, step);
+    const p = seatPosInfo(i, n);
+    const puck = code === 'BTN' ? `<span class="dealer-puck">庄</span>` : '';
+    if (code === hand.heroSeat) {
+      const cds = (hand.heroCards || []).map(c => renderCard(c, 'sm')).join('');
+      const ch = (step && act) ? `<div class="bet-chip">${esc(step.action)}</div>` : '';
+      return `<div class="seat-node hero ${p.cls} ${act ? 'active' : ''}"${p.sty}>` +
+        `<div><b>${esc(code)} · 你·Hero</b>${puck}</div>` +
+        `<div style="display:flex;gap:4px;justify-content:center;margin-top:4px">${cds}</div>${ch}</div>`;
+    }
+    if (!vil) {
+      const ch = (step && act) ? `<div class="bet-chip">${esc(step.action)}</div>` : '';
+      return `<div class="seat-node folded ${p.cls} ${act ? 'active' : ''}"${p.sty}>` +
+        `<div><b>${esc(code)}</b>${puck}</div><div style="font-size:10px">弃牌围观</div>${ch}</div>`;
+    }
+    const showV = state.chosenIdx !== null && Array.isArray(vil.cards) && vil.cards.length;
+    const vCards = showV
+      ? vil.cards.map(c => renderCard(c, 'sm deal-anim')).join('')
+      : renderCard('?', 'sm') + renderCard('?', 'sm');
+    const bTxt = (step && act) ? step.action
+      : ((vil.actionText || '') + (vil.bet ? ` ${vil.bet}bb` : '')).trim();
+    const chip = bTxt ? `<div class="bet-chip">${esc(bTxt)}</div>` : '';
+    return `<div class="seat-node ${p.cls} ${act ? 'active' : ''}"${p.sty}>` +
+      `<div><b>${esc(code)} · ${esc(vil.name)}</b>${puck}</div>` +
+      `<div style="font-size:10px;color:var(--gold)">${esc(vil.persona || '')}</div>` +
+      `<div style="display:flex;gap:4px;justify-content:center;margin-top:3px">${vCards}</div>${chip}</div>`;
+  }
+  function renderPokerStage(hand) {
+    const steps = hand.storySteps || [];
+    const inStep = state.storyStepIdx >= 0 && state.storyStepIdx < steps.length;
+    const step = inStep ? steps[state.storyStepIdx] : null;
+    const pot = (step && step.potAfter != null) ? step.potAfter
+      : ((steps.length && steps[steps.length - 1].potAfter) || hand.potStart || 0);
+    const baseB = hand.board || [];
+    const nextB = state.chosenIdx !== null ? (hand.boardNext || []) : [];
+    let bHtml = baseB.map(c => renderCard(c)).join('') +
+      nextB.map(c => renderCard(c, 'deal-anim')).join('');
+    const rem = Math.max(0, 5 - baseB.length - nextB.length);
+    for (let k = 0; k < rem; k++) bHtml += `<div class="pcard slot">待发</div>`;
+    const ring = buildTableSeats(hand);
+    const sHtml = ring.map((c, i) => renderSeatNode(c, i, ring.length, hand, step)).join('');
+    return `<div class="poker-stage"><div class="felt-oval">` +
+      `<div class="pot-badge">🪙 当前底池：${esc(pot)} bb · 有效后手 ${esc(hand.effectiveStack || 100)} bb</div>` +
+      `<div class="board-row">${bHtml}</div>${sHtml}</div></div>`;
+  }
+  function renderMeterBox(hand) {
+    if (hand.equityPct == null || hand.reqEquityPct == null) return '';
+    const eq = Number(hand.equityPct), rq = Number(hand.reqEquityPct), ok = eq >= rq;
+    const msg = ok ? `✅ 赢面高于及格线 (+${eq - rq}%) → 划算买卖`
+      : `⚠️ 赢面低于及格线 (差 ${rq - eq}%) → 硬跟长期必亏`;
+    return `<div class="meter-box">` +
+      `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;font-size:13px">` +
+      `<span>📊 <b>你的赢面：${eq}%</b></span>` +
+      `<span style="color:var(--gold)"><b>跟注回本及格线：${rq}%</b></span></div>` +
+      `<div class="meter-bar"><div class="meter-fill ${ok ? '' : 'danger'}" style="width:${Math.min(100, eq)}%"></div>` +
+      `<div class="meter-line" style="left:${Math.min(100, rq)}%"></div></div>` +
+      `<div style="font-size:12px;font-weight:700;color:${ok ? 'var(--green-win)' : 'var(--red-danger)'}">${msg}</div></div>`;
+  }
+  function renderPlayTab() {
+    const lvs = window.CAMPAIGN_LEVELS || [];
+    const lv = getCurLevel(), hand = getCurHand();
+    if (!hand) return `<div class="coach-bubble">正在加载关卡数据...</div>`;
+    const lvBtns = lvs.map((l, idx) => {
+      const doneAll = (l.hands || []).every(h => state.completedHands[h.handId] && state.completedHands[h.handId].best);
+      return `<button class="mode-toggle-btn ${idx === state.curLevelIdx ? 'on' : ''}" data-act="sel-lv" data-idx="${idx}">` +
+        `${doneAll ? '✅ ' : ''}第${l.id}关·${esc(l.badge)}</button>`;
+    }).join('');
+    const hBtns = (lv.hands || []).map((h, idx) => {
+      const done = state.completedHands[h.handId] && state.completedHands[h.handId].best;
+      return `<button class="mode-toggle-btn ${idx === state.curHandIdx ? 'on' : ''}" data-act="sel-hand" data-idx="${idx}">` +
+        `${done ? '⭐ ' : ''}牌局 ${esc(h.handId)}：${esc(h.title)}</button>`;
+    }).join('');
+    const steps = hand.storySteps || [];
+    const step = (state.storyStepIdx >= 0 && state.storyStepIdx < steps.length) ? steps[state.storyStepIdx] : null;
+    const isPro = state.langMode === 'pro';
+    const coachTxt = step
+      ? `🎬 <b>[${esc(step.actor)} → ${esc(step.action)}]</b>：${highlightJargon(step.plainNote)}`
+      : `💡 <b>教练提问</b>：${highlightJargon(hand.promptPlain)}` +
+        (isPro && hand.promptPro ? `<div style="margin-top:6px;font-size:12px;color:var(--txt-muted)">🎓 术语对照：${highlightJargon(hand.promptPro)}</div>` : '');
+    const btnCls = ['raise', 'call', 'fold'];
+    const choicesHtml = (hand.choices || []).map((c, i) => {
+      const cls = c.labelPlain.includes('弃牌') || c.labelPlain.includes('离场') ? 'fold'
+        : (c.labelPlain.includes('过牌') || c.labelPlain.includes('跟注') || c.labelPlain.includes('平跟') ? 'call' : btnCls[i % 3]);
+      const sub = isPro && c.labelPro ? `<div style="font-size:11px;opacity:0.85;margin-top:4px">🎓 ${esc(c.labelPro)}</div>` : '';
+      return `<button class="act-btn ${cls}" data-act="pick-choice" data-idx="${i}">👉 ${esc(c.labelPlain)}${sub}</button>`;
+    }).join('');
+    let outHtml = '';
+    if (state.chosenIdx !== null && hand.choices[state.chosenIdx]) {
+      const ch = hand.choices[state.chosenIdx];
+      outHtml = `<div class="outcome-panel ${ch.isBest ? 'good' : 'bad'}">` +
+        `<div style="font-size:16px;font-weight:800;margin-bottom:6px;color:${ch.isBest ? 'var(--green-win)' : 'var(--red-danger)'}">` +
+        `${ch.isBest ? '🏆 最佳决策！' : '💥 踩坑警报！'} ${esc(ch.outcomeTitle)}（记分牌 ${ch.deltaScore >= 0 ? '+' : ''}${ch.deltaScore}）</div>` +
+        `<div style="margin-bottom:8px"><b>📺 牌局结局回放：</b>${highlightJargon(ch.outcomeStory)}</div>` +
+        `<div style="padding:8px 12px;border-radius:8px;background:var(--bg-panel-2);font-size:13px"><b>🧠 一句话放进口袋：</b>${highlightJargon(ch.coachTakeaway)}</div>` +
+        `<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">` +
+        `<button class="mode-toggle-btn" data-act="retry-hand">🔄 换个选法试试后果</button>` +
+        `<button class="mode-toggle-btn on" data-act="next-hand">下一局挑战 →</button></div></div>`;
+    }
+    return `<div class="lv-bar">${lvBtns}</div>` +
+      `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">` +
+      `<div style="display:flex;gap:6px;flex-wrap:wrap">${hBtns}</div>` +
+      `<div style="display:flex;gap:6px">` +
+      `<button class="mode-toggle-btn ${state.autoTimer ? 'on' : ''}" data-act="auto-story">${state.autoTimer ? '⏸ 暂停动画' : '▶ 教练动画推演'}</button>` +
+      `<button class="mode-toggle-btn" data-act="step-story">⏭ 单步看戏</button></div></div>` +
+      `<div style="font-size:12px;color:var(--txt-muted);margin-bottom:8px">📌 <b>${esc(lv.title)}</b>（${esc(hand.envTag)}）：${esc(lv.lessonGoal)} ｜ 💡 <i>点任何金色虚线词可秒看大白话解释</i></div>` +
+      renderPokerStage(hand) + renderMeterBox(hand) +
+      `<div class="coach-bubble">${coachTxt}</div>` +
+      `<div class="action-dock">${choicesHtml}</div>` + outHtml;
+  }
+  function explainCell(cell, inRange) {
+    if (!cell) return '';
+    if (cell.length === 2) return `${cell} = 手里抓一对 ${cell[0]}（口袋对子，共6种花色组合）。${inRange ? '✅ 当前座位建议主动加注进场！' : '⛔ 当前座位太靠前，容易撞大牌或没位置，建议弃牌。'}`;
+    const suited = cell[2] === 's';
+    return `${cell} = ${suited ? '同花色' : '不同花色'}的 ${cell[0]} 和 ${cell[1]}（${suited ? '右上同花区，容易凑同花且仅4种组合更精贵' : '左下杂色区，难凑同花，共12种组合需谨慎'}）。${inRange ? '✅ 当前座位与规则下值得主动加注！' : '⛔ 在此位置偏弱，建议直接弃牌省钱。'}`;
+  }
+  function renderRadarTab() {
+    const sb = window.SEAT_SANDBOX;
+    if (!sb) return '';
+    const seat = sb.seats[state.radarSeatIdx] || sb.seats[0];
+    const envObj = sb.envs[state.radarEnv] || sb.envs.std;
+    const setOn = new Set((seat.hands && seat.hands[state.radarEnv]) || []);
+    const pct = (seat.rfiPct && seat.rfiPct[state.radarEnv]) || 15;
+    const sBtns = sb.seats.map((s, i) =>
+      `<button class="mode-toggle-btn ${i === state.radarSeatIdx ? 'on' : ''}" data-act="radar-seat" data-idx="${i}">${esc(s.code)} · ${esc(s.plainName.split('（')[0])}</button>`
+    ).join('');
+    const eBtns = Object.keys(sb.envs).map(k =>
+      `<button class="mode-toggle-btn ${k === state.radarEnv ? 'on' : ''}" data-act="radar-env" data-env="${k}">${esc(sb.envs[k].name)}</button>`
+    ).join('');
+    let grid = '';
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const id = r === c ? RANKS_13[r] + RANKS_13[c] : (r < c ? RANKS_13[r] + RANKS_13[c] + 's' : RANKS_13[c] + RANKS_13[r] + 'o');
+        const cls = (r === c ? 'pair ' : '') + (setOn.has(id) ? 'on' : '');
+        grid += `<div class="cell-13 ${cls}" data-act="radar-cell" data-cell="${id}">${id}</div>`;
+      }
+    }
+    return `<div class="coach-bubble"><b>🧭 怎么玩这个沙盘：</b>从左往右点不同座位（越往右说话越晚、权力越大），再切换「前注抓头局」或「深筹局」，亲眼看绿色可玩起手牌像呼吸一样扩张！点击任意小方格看大白话读法。</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">${sBtns}</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${eBtns}</div>` +
+      `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:start">` +
+      `<div class="grid-13">${grid}</div>` +
+      `<div class="meter-box" style="margin:0"><div style="font-size:16px;font-weight:800;margin-bottom:6px">${esc(seat.plainName)}</div>` +
+      `<div style="color:var(--gold);font-weight:700;margin-bottom:6px">当前建议主动加注比例：约 ${pct}% 起手牌</div>` +
+      `<div class="meter-bar"><div class="meter-fill" style="width:${Math.min(100, pct)}%"></div></div>` +
+      `<p style="font-size:13px">${esc(seat.orderTip)}</p>` +
+      `<p style="font-size:12px;color:var(--txt-muted)">🌍 当前战场特征：${esc(envObj.desc)}</p>` +
+      `<div style="padding:10px;border-radius:8px;background:var(--bg-panel-2);font-size:13px">🔍 <b>方格解读：</b>${esc(explainCell(state.selectedCell, setOn.has(state.selectedCell)))}</div></div></div>`;
+  }
+  function renderScaleTab() {
+    const presets = [
+      { id: 'flush', lb: '同花差1张 (9张救命牌)', outs: 9, disc: 1 },
+      { id: 'oesd', lb: '两头顺差1张 (8张救命牌)', outs: 8, disc: 1 },
+      { id: 'gut', lb: '卡顺中间缺1张 (4张救命牌)', outs: 4, disc: 1 },
+      { id: 'vs_set', lb: '⚠️ 花顺双抽撞对手暗三条 (11张打七五折!)', outs: 11, disc: 0.75 },
+      { id: 'combo', lb: '同花+两头顺超级双抽 (15张救命牌)', outs: 15, disc: 1 }
+    ];
+    const mult = state.streetMult * state.discount;
+    const eq = Math.min(95, Math.round(state.outs * mult * 10) / 10);
+    const bet = state.betPct;
+    const req = Math.round((bet / (100 + 2 * bet)) * 1000) / 10;
+    const diff = Math.round((eq - req) * 10) / 10;
+    const tiltDeg = Math.max(-18, Math.min(18, -diff * 0.7));
+    const pBtns = presets.map(p =>
+      `<button class="mode-toggle-btn ${state.presetId === p.id ? 'on' : ''}" data-act="scale-pre" data-id="${p.id}" data-outs="${p.outs}" data-disc="${p.disc}">${esc(p.lb)}</button>`
+    ).join('');
+    return `<div class="coach-bubble"><b>⚖️ 算账直觉天平：</b>不用背除法！点选你的听牌类型，再拖动「对手下注狠度」，看天平往哪边沉：左边你的赢面重就划算能跟，右边及格线重就果断扔牌！</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${pBtns}</div>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;font-size:13px">` +
+      `<button class="mode-toggle-btn ${state.streetMult === 4 ? 'on' : ''}" data-act="scale-st" data-m="4">翻牌全押看两张牌 (×4法则)</button>` +
+      `<button class="mode-toggle-btn ${state.streetMult === 2 ? 'on' : ''}" data-act="scale-st" data-m="2">单看下一张牌 (×2法则)</button>` +
+      `<label style="display:flex;align-items:center;gap:8px">对手下注占底池：<b>${bet}%</b>` +
+      `<input type="range" min="20" max="200" step="5" value="${bet}" data-act="scale-bet" /></label></div>` +
+      `<div class="scale-wrap">` +
+      `<div class="scale-beam" style="transform:rotate(${tiltDeg}deg)">` +
+      `<span class="hud-chip-pill" style="transform:translateY(-18px)">🟢 你的赢面 ${eq}%</span>` +
+      `<span class="hud-chip-pill" style="transform:translateY(-18px)">🎯 及格线 ${req}%</span></div>` +
+      `<div class="scale-fulcrum"></div>` +
+      `<div style="margin-top:12px;font-weight:800;font-size:15px;color:${diff >= 0 ? 'var(--green-win)' : 'var(--red-danger)'}">` +
+      `${diff >= 0 ? `✅ 天平左倾 (+${diff}%)：赢面盖过门票成本，正期望划算跟注！` : `⛔ 天平右沉 (差 ${Math.abs(diff)}%)：门票太贵，若后续掏不出大把隐含赔率请果断弃牌！`}</div></div>`;
+  }
+  function renderCodexTab() {
+    const bosses = (window.BOSS_CARDS || []).map(b =>
+      `<div class="boss-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">` +
+      `<span style="font-size:16px;font-weight:800">${esc(b.avatar)} ${esc(b.name)}</span>` +
+      `<span class="hud-chip-pill" style="font-size:11px">${esc(b.tag)}</span></div>` +
+      `<div style="font-size:12px;color:var(--gold);margin-bottom:6px">💬 口头禅：“${esc(b.quote)}”</div>` +
+      `<div style="font-size:12px;margin-bottom:6px"><b>🔍 软肋：</b>${esc(b.weakness)}</div>` +
+      `<ul style="margin:0 0 8px 18px;padding:0;font-size:12px">` + (b.rules || []).map(r => `<li>${esc(r)}</li>`).join('') + `</ul>` +
+      `<div style="font-size:11px;padding:6px 8px;border-radius:8px;background:var(--bg-panel-2);color:var(--txt-muted)">⚠️ <b>避坑：</b>${esc(b.trap)}</div></div>`
+    ).join('');
+    const cats = ['全部', '座位', '动作', '算账', '牌力', '本土规则'];
+    const cBtns = cats.map(c =>
+      `<button class="mode-toggle-btn ${state.jargonCat === c ? 'on' : ''}" data-act="j-cat" data-cat="${c}">${c}</button>`
+    ).join('');
+    const q = state.jargonQuery.trim().toLowerCase();
+    const dict = (window.JARGON_DICT || []).filter(it =>
+      (state.jargonCat === '全部' || it.category === state.jargonCat) &&
+      (!q || it.term.toLowerCase().includes(q) || it.plain.toLowerCase().includes(q) || (it.aliases || []).some(a => a.toLowerCase().includes(q)))
+    ).map(it =>
+      `<div class="dict-card"><div style="display:flex;justify-content:space-between;margin-bottom:4px">` +
+      `<b>${esc(it.term)}</b><span style="font-size:11px;color:var(--gold)">${esc(it.category)}</span></div>` +
+      `<div style="font-size:13px;margin-bottom:6px">${esc(it.plain)}</div>` +
+      `<div style="font-size:12px;color:var(--txt-muted)">💡 类比：${esc(it.analogy)}</div></div>`
+    ).join('');
+    return `<h3 style="margin:4px 0 10px">🎭 本土牌桌六大典型对手克制图鉴（原书第19章）</h3>` +
+      `<div class="boss-grid" style="margin-bottom:22px">${bosses}</div>` +
+      `<h3 style="margin:4px 0 10px">📖 德扑黑话 → 大白话秒懂词典（共 ${(window.JARGON_DICT || []).length} 条）</h3>` +
+      `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;align-items:center">${cBtns}` +
+      `<input type="text" placeholder="搜黑话，如 3-Bet / 抓头 / Set..." value="${esc(state.jargonQuery)}" data-act="j-search" style="padding:6px 10px;border-radius:8px;border:1px solid var(--border-col);background:var(--bg-panel);color:var(--txt-main);font-size:12px" /></div>` +
+      `<div class="dict-grid">${dict}</div>`;
+  }
+  function renderRangeTab() {
+    return window.renderRangeLab ? window.renderRangeLab(state.rangeIdx || 0, esc, renderCard) : '';
+  }
+  function renderApp() {
+    const root = document.getElementById('app-root');
+    if (!root) return;
+    syncTheme();
+    const body = state.activeTab === 'range' ? renderRangeTab()
+      : state.activeTab === 'radar' ? renderRadarTab()
+      : (state.activeTab === 'scale' ? renderScaleTab()
+      : (state.activeTab === 'codex' ? renderCodexTab() : renderPlayTab()));
+    root.innerHTML = `<div class="game-shell">${renderTopHud()}${renderNavTabs()}${body}</div>`;
+  }
+  function stepStoryOnce() {
+    const hand = getCurHand();
+    const steps = (hand && hand.storySteps) || [];
+    if (!steps.length) return;
+    state.chosenIdx = null;
+    if (state.storyStepIdx < steps.length - 1) {
+      state.storyStepIdx += 1;
+      playSfx('chip');
+      const st = steps[state.storyStepIdx];
+      speakText(`${st.actor}，${st.action}。${st.plainNote}`);
+    } else {
+      state.storyStepIdx = -1;
+      stopStoryTimer();
+      playSfx('card');
+      speakText(hand.promptPlain);
+    }
+    renderApp();
+  }
+  function bindEvents() {
+    document.addEventListener('click', e => {
+      const jt = e.target.closest('.jargon-term');
+      if (jt) { playSfx('click'); showJargonModal(jt.getAttribute('data-jterm')); return; }
+      if (e.target.id === 'jargon-backdrop') { closeJargonModal(); return; }
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      const act = el.getAttribute('data-act');
+      if (act === 'close-modal') { closeJargonModal(); return; }
+      if (act === 'tog-lang') { state.langMode = state.langMode === 'plain' ? 'pro' : 'plain'; playSfx('click'); }
+      else if (act === 'tog-sound') { state.soundOn = !state.soundOn; playSfx('click'); }
+      else if (act === 'tog-voice') { state.voiceOn = !state.voiceOn; playSfx('click'); if (!state.voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel(); }
+      else if (act === 'tog-theme') { state.theme = state.theme === 'dark' ? 'light' : 'dark'; playSfx('click'); }
+      else if (act === 'tab') { stopStoryTimer(); state.activeTab = el.getAttribute('data-tab'); playSfx('click'); }
+      else if (act === 'sel-lv') { stopStoryTimer(); state.curLevelIdx = Number(el.getAttribute('data-idx')); state.curHandIdx = 0; state.storyStepIdx = -1; state.chosenIdx = null; playSfx('card'); }
+      else if (act === 'sel-hand') { stopStoryTimer(); state.curHandIdx = Number(el.getAttribute('data-idx')); state.storyStepIdx = -1; state.chosenIdx = null; playSfx('card'); }
+      else if (act === 'step-story') { stopStoryTimer(); stepStoryOnce(); return; }
+      else if (act === 'auto-story') {
+        if (state.autoTimer) { stopStoryTimer(); renderApp(); return; }
+        state.storyStepIdx = -1; stepStoryOnce();
+        state.autoTimer = setInterval(stepStoryOnce, 2400);
+        renderApp(); return;
+      } else if (act === 'pick-choice') {
+        stopStoryTimer(); state.storyStepIdx = -1;
+        const idx = Number(el.getAttribute('data-idx')), h = getCurHand(), ch = h && h.choices[idx];
+        if (!ch) return;
+        state.chosenIdx = idx;
+        const prev = state.completedHands[h.handId];
+        if (!prev || (!prev.best && ch.isBest)) state.bankroll += ch.deltaScore;
+        state.completedHands[h.handId] = { best: !!(ch.isBest || (prev && prev.best)) };
+        playSfx(ch.isBest ? 'win' : 'trap');
+        speakText(`${ch.outcomeTitle}。${ch.coachTakeaway}`);
+      } else if (act === 'retry-hand') { state.chosenIdx = null; playSfx('card'); }
+      else if (act === 'next-hand') {
+        const lvs = window.CAMPAIGN_LEVELS || [], lv = getCurLevel();
+        if (state.curHandIdx + 1 < (lv.hands || []).length) state.curHandIdx += 1;
+        else { state.curLevelIdx = (state.curLevelIdx + 1) % lvs.length; state.curHandIdx = 0; }
+        state.chosenIdx = null; state.storyStepIdx = -1; playSfx('card');
+      } else if (act === 'radar-seat') { state.radarSeatIdx = Number(el.getAttribute('data-idx')); playSfx('click'); }
+      else if (act === 'radar-env') { state.radarEnv = el.getAttribute('data-env'); playSfx('click'); }
+      else if (act === 'radar-cell') { state.selectedCell = el.getAttribute('data-cell'); playSfx('click'); }
+      else if (act === 'scale-pre') { state.presetId = el.getAttribute('data-id'); state.outs = Number(el.getAttribute('data-outs')); state.discount = Number(el.getAttribute('data-disc')); playSfx('click'); }
+      else if (act === 'scale-st') { state.streetMult = Number(el.getAttribute('data-m')); playSfx('click'); }
+      else if (act === 'range-board') { state.rangeIdx = Number(el.getAttribute('data-idx')); playSfx('card'); }
+      else if (act === 'j-cat') { state.jargonCat = el.getAttribute('data-cat'); playSfx('click'); }
+      saveState(); renderApp();
+    });
+    document.addEventListener('input', e => {
+      const act = e.target.getAttribute('data-act');
+      if (act === 'scale-bet') { state.betPct = Number(e.target.value); renderApp(); }
+      else if (act === 'j-search') {
+        state.jargonQuery = e.target.value;
+        renderApp();
+        const inp = document.querySelector('[data-act="j-search"]');
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      }
+    });
+  }
+  function boot() { loadState(); injectAuxCss(); bindEvents(); renderApp(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+</body>
+</html>
