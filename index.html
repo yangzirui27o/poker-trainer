@@ -102,6 +102,17 @@ body { margin: 0; background: var(--bg); color: var(--txt); font-family: -apple-
 .tip-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 99; padding: 16px; }
 .tip-box { max-width: 380px; width: 100%; background: var(--card); border: 2px solid var(--gold); border-radius: 16px; padding: 16px; }
 @media (max-width: 560px) { .pc { width: 42px; height: 58px; font-size: 16px; } .c13 { font-size: 8px; } }
+.tl-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  gap: 5px; margin-bottom: 10px; padding: 6px 10px; border-radius: 10px;
+  background: rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.12); font-size: 11px;
+}
+.tl-item { display: inline-flex; align-items: center; gap: 4px; color: #e2e8f0; }
+.tl-st { padding: 1px 6px; border-radius: 5px; font-weight: 900; font-size: 10px; color: #fff; }
+.tl-st.pre { background: #2563eb; } .tl-st.flop { background: #16a34a; }
+.tl-st.turn { background: #d97706; } .tl-st.river { background: #dc2626; }
+.tl-arr { color: var(--gold); font-weight: 900; }
+.preflop-empty { padding: 14px 20px; border-radius: 12px; border: 1.5px dashed rgba(255,255,255,.26); color: #cbd5e1; font-size: 13px; font-weight: 700; }
 
 </style></head>
 <body><div id="app-root"></div><script>
@@ -584,7 +595,8 @@ window.ISLANDS = [
     id: 1, emo: '👑', name: '座位霸权', sub: '最后说话 = 躺赢筹码',
     hands: [
       {
-        id: '1-1', tag: '庄位 BTN · 你最后说话', pot: 6.5, heroSeat: '庄位', hero: ['2♠','2♣'],
+        id: '1-1', tag: '翻牌圈 · 庄位 BTN', pot: 6.5, heroSeat: '庄位', hero: ['2♠','2♣'],
+        tl: [['翻前','你(庄位) 加3bb · 大盲跟'],['翻牌','大盲过牌 · 轮到你']],
         vils: [{ av: '🧑', name: '大盲常客', tag: '已过牌', bet: '', cards: ['A♥','6♥'] }],
         board: ['A♣','8♠','2♦'], next: ['3♠','6♦'],
         cue: { type: 'position', title: '👑 你暗中三条2！说话顺序优势', badge: '有位置', heroAdv: true, first: '🧑 大盲（先过牌）', last: '👑 你（随时决定下多少）' },
@@ -596,12 +608,13 @@ window.ISLANDS = [
         ]
       },
       {
-        id: '1-2', tag: '小盲 SB · 全场最差座位', pot: 4.5, heroSeat: '小盲', hero: ['A♠','J♠'],
+        id: '1-2', tag: '翻牌前 · 小盲 SB', pot: 4.5, heroSeat: '小盲', hero: ['A♠','J♠'],
+        tl: [['翻前','中位(HJ) 加3bb · 轮到你(小盲) · 大盲待表态']],
         vils: [
           { av: '🧑‍💼', name: '中位常客', tag: '加注 3bb', bet: '3bb', cards: ['K♣','Q♦'] },
           { av: '👀', name: '大盲虎视', tag: '还没说话', bet: '1bb', cards: ['8♥','8♦'] }
         ],
-        board: ['A♦','7♣','4♠'], next: ['2♥','9♣'],
+        board: [], next: ['A♦','7♣','4♠'],
         cue: { type: 'position', title: '⚠️ 你在最先说话的小盲，身后还有大盲！', badge: '没位置', heroAdv: false, first: '🙈 你（翻后永远先摸黑）', last: '👀 中位 & 大盲（后出拳）' },
         ask: '小盲拿同花 A♠J♠，面对 3bb 加注？',
         btns: [
@@ -616,7 +629,8 @@ window.ISLANDS = [
     id: 2, emo: '⚖️', name: '算账直觉', sub: '一眼看清赔本买卖与骷髅陷阱',
     hands: [
       {
-        id: '2-1', tag: '转牌生死局 · 还差1张黑桃', pot: 170, heroSeat: '庄位', hero: ['9♠','8♠'],
+        id: '2-1', tag: '转牌圈 · 庄位单挑', pot: 170, heroSeat: '庄位', hero: ['9♠','8♠'],
+        tl: [['翻前','枪口加注 · 你(庄位)跟'],['翻牌','他持续下注 · 你跟'],['转牌','对手直接全押 70bb']],
         vils: [{ av: '🗿', name: '枪口紧手', tag: '全押 70bb!', bet: '全押 70', cards: ['A♣','T♣'] }],
         board: ['T♠','2♠','3♦','5♣'], next: ['K♦'],
         cue: { type: 'meter', title: '🃏 9张黑桃救命牌（只剩最后1张牌：9×2 = 18%）', badge: '低于及格线!', eq: 18, req: 29, outsCards: ['A♠','K♠','Q♠','J♠','7♠','6♠','4♠','3♠'] },
@@ -627,7 +641,8 @@ window.ISLANDS = [
         ]
       },
       {
-        id: '2-2', tag: '翻牌全押 · 撞上三条的隐藏骷髅', pot: 150, heroSeat: '关煞', hero: ['T♠','9♠'],
+        id: '2-2', tag: '翻牌圈 · 关煞单挑', pot: 150, heroSeat: '关煞', hero: ['T♠','9♠'],
+        tl: [['翻前','你(关煞)加注 · 大盲跟'],['翻牌','你打15bb · 韩梅梅直接反推全下110bb']],
         vils: [{ av: '🐰', name: '韩梅梅', tag: '秒推 110bb（必是暗三条!）', bet: '全押 110', cards: ['7♣','7♥'] }],
         board: ['7♠','6♦','2♥'], next: ['6♠','K♣'],
         cue: { type: 'meter', title: '💀 对面是暗三条77！6♠等牌会帮她凑葫芦反杀！', badge: '撞三条打75折', eq: 33, req: 38, outsCards: ['A♠','K♠','Q♠','J♠','8♠',{c:'6♠',trap:'帮对手成葫芦!'},{c:'2♠',trap:'帮对手成葫芦!'},'8♥','8♦','8♣'] },
@@ -638,7 +653,8 @@ window.ISLANDS = [
         ]
       },
       {
-        id: '2-3', tag: '6人深筹鱼塘 · 1000bb 超深后手', pot: 180, heroSeat: '关煞', hero: ['7♥','6♥'],
+        id: '2-3', tag: '翻牌圈 · 6人深筹池', pot: 180, heroSeat: '关煞', hero: ['7♥','6♥'],
+        tl: [['翻前','全桌 6 人平跟溜入（后手 1000）'],['翻牌','前位打40 · 两家跟注 · 轮到你']],
         vils: [
           { av: '🧔', name: '前位大叔', tag: '下注 40', bet: '40', cards: ['J♣','T♦'] },
           { av: '🛡️', name: '李雷', tag: '跟注 40', bet: '40', cards: ['A♠','4♠'] }
@@ -657,12 +673,13 @@ window.ISLANDS = [
     id: 3, emo: '🏮', name: '本土规则', sub: '鱼塘、前注红包与鱿鱼大逃杀',
     hands: [
       {
-        id: '3-1', tag: '私局鱼塘 · 两人平跟溜入', pot: 3.5, heroSeat: '庄位', hero: ['A♦','J♠'],
+        id: '3-1', tag: '翻牌前 · 庄位 BTN', pot: 3.5, heroSeat: '庄位', hero: ['A♦','J♠'],
+        tl: [['翻前','三宝平跟 1bb · 李雷平跟 1bb · 轮到你(庄位)']],
         vils: [
           { av: '🍵', name: '三宝', tag: '平跟 1bb', bet: '1bb', cards: ['Q♣','7♣'] },
           { av: '🛡️', name: '李雷', tag: '平跟 1bb', bet: '1bb', cards: ['J♥','8♦'] }
         ],
-        board: ['J♣','6♦','2♠'], next: ['9♥','3♣'],
+        board: [], next: ['J♣','6♦','2♠'],
         cue: { type: 'coins', title: '🐟 鱼群平跟凑热闹！', badge: '隔离公式：3+人数+加码', big: '拆散 5 人大锅 → 逼成单挑！', sub: '你坐黄金庄位，A♦J♠ 稳压两个娱乐玩家' },
         ask: '前面两家平跟溜入，庄位 A♦J♠ 怎么打？',
         btns: [
@@ -671,9 +688,10 @@ window.ISLANDS = [
         ]
       },
       {
-        id: '3-2', tag: '9人前注+抓头局 · 满桌死钱', pot: 12.5, heroSeat: '劫持位', hero: ['K♠','8♠'],
+        id: '3-2', tag: '翻牌前 · 9人前注+抓头', pot: 12.5, heroSeat: '劫持位', hero: ['K♠','8♠'],
+        tl: [['翻前','全桌交前注+抓头(死钱12.5bb) · 前位全弃 · 轮到你(HJ)']],
         vils: [{ av: '🎯', name: '抓头位玩家', tag: '盲抓 2bb', bet: '2bb', cards: ['Q♦','5♣'] }],
-        board: ['K♦','7♣','3♠'], next: ['4♥','T♦'],
+        board: [], next: [],
         cue: { type: 'coins', title: '🪙 全桌交前注+抓头，锅里白躺着大红包！', badge: '标准局仅1.5bb', big: '🪙 12.5bb 无主死钱！', sub: '坐着死等大对子，每圈都要白交 10bb+ 慢性失血' },
         ask: '中后位同花 K♠8♠（标准桌要弃），现在上不上？',
         btns: [
@@ -682,9 +700,10 @@ window.ISLANDS = [
         ]
       },
       {
-        id: '3-3', tag: '8人鱿鱼决赛 · 只剩最后一条鱼！', pot: 1.5, heroSeat: '小盲', hero: ['7♠','2♦'],
+        id: '3-3', tag: '翻牌前 · 鱿鱼决赛单挑', pot: 1.5, heroSeat: '小盲', hero: ['7♠','2♦'],
+        tl: [['翻前','6名有鱼玩家全弃 · 只剩你(SB)与大盲(BB)争最后1条鱼']],
         vils: [{ av: '😰', name: '大盲无鱼对手', tag: '也还没拿到鱼！', bet: '1bb', cards: ['Q♥','8♣'] }],
-        board: ['A♣','9♦','4♠'], next: ['K♥','3♣'],
+        board: [], next: [],
         cue: { type: 'coins', title: '🐟 谁输掉最后一条鱼，立刻向全场赔重金！', badge: '弃牌不再=0!', danger: true, big: '弃牌 = 直接必亏 -28bb！', sub: '先手全下逼对手弃牌：总期望 -21.2bb（净赚回 +6.8bb!）' },
         ask: '最后一条鱼单挑！手拿最烂的 7♠2♦，弃还是全下？',
         btns: [
@@ -703,7 +722,8 @@ window.ISLANDS = [
       id: 4, emo: '🎭', name: '翻后与怪咖', sub: 'AA保命、干湿尺度、专治李雷韩梅梅',
       hands: [
         {
-          id: '4-1', tag: '3人多人池 · 枪口位没位置', pot: 53.5, heroSeat: '枪口', hero: ['A♠','A♥'],
+          id: '4-1', tag: '翻牌圈 · 3人多人池', pot: 53.5, heroSeat: '枪口', hero: ['A♠','A♥'],
+          tl: [['翻前','你(枪口)加4bb · 中位跟 · 庄位跟'],['翻牌','你过牌 · 中位打8bb · 庄位加到32bb']],
           vils: [
             { av: '🧑', name: '中位', tag: '下注 8bb', bet: '8bb', cards: ['8♣','7♠'] },
             { av: '🦅', name: '庄位老手', tag: '狂加 4倍 → 32bb!', bet: '加到 32bb', cards: ['T♦','9♦'] }
@@ -717,7 +737,8 @@ window.ISLANDS = [
           ]
         },
         {
-          id: '4-2', tag: '单挑翻牌 · 多听牌动态面', pot: 6.5, heroSeat: '中位', hero: ['A♦','T♦'],
+          id: '4-2', tag: '翻牌圈 · 单挑底池', pot: 6.5, heroSeat: '中位', hero: ['A♦','T♦'],
+          tl: [['翻前','你(中位)加3bb · 大盲跟'],['翻牌','大盲过牌 · 轮到你']],
           vils: [{ av: '🛡️', name: '大盲李雷', tag: '已过牌', bet: '', cards: ['9♠','8♠'] }],
           board: ['T♠','7♠','2♦'], next: ['3♥','K♣'],
           cue: { type: 'temp', title: '🌊 桌面两张黑桃 + 7-T 连牌区，满地听牌！', badge: '不能送便宜门票', wetPct: 78 },
@@ -728,7 +749,8 @@ window.ISLANDS = [
           ]
         },
         {
-          id: '4-3', tag: '对决怪咖 · 跟注站李雷', pot: 12, heroSeat: '庄位', hero: ['3♣','3♠'],
+          id: '4-3', tag: '翻牌圈 · 单挑李雷', pot: 12, heroSeat: '庄位', hero: ['3♣','3♠'],
+          tl: [['翻前','李雷(关煞)加3bb · 你(庄位)跟'],['翻牌','李雷过牌 · 轮到你']],
           vils: [{ av: '🛡️', name: '跟注站李雷', tag: '有对死不扔 · 从不主动打', bet: '已过牌', cards: ['A♦','J♣'] }],
           board: ['J♠','7♦','3♥'], next: ['K♣','2♠'],
           cue: { type: 'coins', title: '🛡️ 李雷名言：你想吓跑我？没门！但我也不主动打', badge: '绝对禁慢打', big: '你不打 = 他白嫖到摊牌！', sub: '你已暗中三条 333，李雷大概率拿着顶对 J' },
@@ -739,7 +761,8 @@ window.ISLANDS = [
           ]
         },
         {
-          id: '4-4', tag: '对决怪咖 · 紧弱韩梅梅', pot: 84, heroSeat: '关煞', hero: ['A♠','K♦'],
+          id: '4-4', tag: '河牌圈 · 单挑韩梅梅', pot: 84, heroSeat: '关煞', hero: ['A♠','K♦'],
+          tl: [['翻前','你(关煞)加3bb · 韩梅梅(大盲)跟'],['翻牌','你持续下注 · 她跟'],['转牌','你再开一枪 · 她跟'],['河牌','7♣成同花 · 她突然反打36bb']],
           vils: [{ av: '🐰', name: '紧弱韩梅梅', tag: '整晚零诈唬 · 突然反咬 36bb!', bet: '反打 36bb', cards: ['Q♣','9♣'] }],
           board: ['K♥','8♣','4♦','2♣','7♣'], next: [],
           cue: { type: 'temp', title: '♣️ 河牌刚凑齐 3 张梅花！胆小鬼突然主动重锤！', badge: '零诈唬警报', wetPct: 95 },
@@ -755,7 +778,8 @@ window.ISLANDS = [
       id: 5, emo: '⚔️', name: '高手视野', sub: '范围对撞、阻断牌与心态防线',
       hands: [
         {
-          id: '5-1', tag: '范围对抗 · 双劣势牌面', pot: 6.5, heroSeat: '关煞', hero: ['A♣','Q♦'],
+          id: '5-1', tag: '翻牌圈 · 范围对抗', pot: 6.5, heroSeat: '关煞', hero: ['A♣','Q♦'],
+          tl: [['翻前','你(关煞)加3bb · 大盲跟'],['翻牌','大盲过牌 · 轮到你']],
           vils: [{ av: '🦅', name: '大盲老手', tag: '已过牌设伏', bet: '', cards: ['8♣','4♣'] }],
           board: ['7♥','6♥','5♠'], next: ['2♦','9♠'],
           cue: { type: 'vault', badge: '双劣势 → 过牌!', heroStrong: false, heroCards: 'AA KK AK AQ KQ', heroHit: '❌ 几乎全空、少顺子', vilCards: '89 84 76 65 77 66', vilHit: '✅ 满手天顺、两对、三条!' },
@@ -766,7 +790,8 @@ window.ISLANDS = [
           ]
         },
         {
-          id: '5-2', tag: '范围对抗 · 有范围无坚果', pot: 6.5, heroSeat: '劫持位', hero: ['A♠','8♦'],
+          id: '5-2', tag: '翻牌圈 · 公对面', pot: 6.5, heroSeat: '劫持位', hero: ['A♠','8♦'],
+          tl: [['翻前','你(劫持位)加3bb · 大盲跟'],['翻牌','大盲过牌 · 轮到你']],
           vils: [{ av: '🧑', name: '大盲玩家', tag: '已过牌', bet: '', cards: ['9♥','8♥'] }],
           board: ['J♥','J♣','7♠'], next: ['3♣','2♦'],
           cue: { type: 'vault', badge: '范围赢 + 坚果平 → 高频小注', heroStrong: true, heroCards: 'AA KK QQ AK AQ + Jx', heroHit: '✅ 整体高牌大对碾压', vilCards: '中小对 + 同样一堆 Jx', vilHit: '⚖️ 顶级明三条双方打平' },
@@ -777,7 +802,8 @@ window.ISLANDS = [
           ]
         },
         {
-          id: '5-3', tag: '阻断牌神技 · 河牌三方块', pot: 50, heroSeat: '庄位', hero: ['A♦','K♥'],
+          id: '5-3', tag: '河牌圈 · 阻断牌偷鸡', pot: 50, heroSeat: '庄位', hero: ['A♦','K♥'],
+          tl: [['翻前','你(庄位)加3bb · 大盲跟'],['翻牌','你打1/3 · 他跟'],['转牌','双方过牌'],['河牌','7♦三方块 · 对手过牌']],
           vils: [{ av: '🦅', name: '大盲常客', tag: '河牌过牌示弱', bet: '', cards: ['J♣','T♦'] }],
           board: ['Q♦','9♦','4♠','2♣','7♦'], next: [],
           cue: { type: 'blocker', card: 'A♦', blocked: '对手的最大方块同花' },
@@ -788,9 +814,10 @@ window.ISLANDS = [
           ]
         },
         {
-          id: '5-4', tag: '毕业考 · 抗上头（Tilt）铁律', pot: 7.5, heroSeat: '庄位', hero: ['J♦','4♣'],
+          id: '5-4', tag: '翻牌前 · 抗上头止损考', pot: 7.5, heroSeat: '庄位', hero: ['J♦','4♣'],
+          tl: [['翻前','刚吃爆冷触发止损线 · 胖弟弟枪口挑衅加6bb · 轮到你']],
           vils: [{ av: '🐗', name: '疯鱼胖弟弟', tag: '刚用7-2狗运清你AA · 挑衅加 6bb', bet: '6bb', cards: ['7♣','2♣'] }],
-          board: ['K♠','T♦','3♣'], next: [],
+          board: [], next: [],
           cue: { type: 'coins', title: '🚨 警报：已触发止损线 + 心跳飙升想赌气翻本！', badge: '第21章心态防线', danger: true, big: '90% 的人在这一刻一夜送光整月利润！', sub: '他靠 15% 狗运爆冷只是「运气债」，带怒气死磕交的是「上头税」' },
           ask: '血压飙升想立刻重买双倍干死胖弟弟，此刻怎么选？',
           btns: [
@@ -852,8 +879,17 @@ window.ISLANDS = [
       return `<div class="vil-box ${!pickedBtn && v.bet ? 'acting' : ''}"><span class="vil-av">${v.av}</span><div><div style="font-size:12px;font-weight:800">${v.name}</div><div style="font-size:10px;color:#fde68a">${v.tag}</div></div><div style="display:flex;gap:3px">${cds}</div></div>`;
     }).join('');
     const showNext = pickedBtn ? (h.next || []) : [];
-    let bHtml = h.board.map(c => window.cardHtml(c)).join('') + showNext.map(c => window.cardHtml(c, 'anim')).join('');
-    for (let k = h.board.length + showNext.length; k < 5; k++) bHtml += `<div class="pc slot">?</div>`;
+    let bHtml = '';
+    if (!h.board.length && !showNext.length) {
+      bHtml = `<div class="preflop-empty">🃏 翻牌前决策（尚未发公共牌）</div>`;
+    } else {
+      bHtml = h.board.map(c => window.cardHtml(c)).join('') + showNext.map(c => window.cardHtml(c, 'anim')).join('');
+      for (let k = h.board.length + showNext.length; k < 5; k++) bHtml += `<div class="pc slot">?</div>`;
+    }
+    const stCls = s => s === '翻前' ? 'pre' : (s === '翻牌' ? 'flop' : (s === '转牌' ? 'turn' : 'river'));
+    const tlHtml = (h.tl && h.tl.length) ? `<div class="tl-bar">` + h.tl.map((x, i) =>
+      `${i ? '<span class="tl-arr">→</span>' : ''}<span class="tl-item"><span class="tl-st ${stCls(x[0])}">${x[0]}</span>${x[1]}</span>`
+    ).join('') + `</div>` : '';
     const floatHtml = pickedBtn ? `<div class="float-delta ${pickedBtn.best ? 'win' : 'lose'}">${pickedBtn.pop}</div>` : '';
     const heroHtml = `<div class="hero-bar"><div><div style="font-size:11px;color:#38bdf8;font-weight:800">👑 你的座位：${h.heroSeat}</div><div style="font-size:11px;color:#cbd5e1">${h.tag}</div></div><div style="display:flex;gap:6px">${h.hero.map(c => window.cardHtml(c, 'sm')).join('')}</div></div>`;
     const btnsHtml = !pickedBtn
@@ -867,7 +903,7 @@ window.ISLANDS = [
         `<button class="icon-btn" data-a="retry">🔄 重选试试</button>` +
         `<button class="icon-btn on" data-a="next">下一局 →</button></div>` +
         (S.showWhy ? `<div class="why-box">${pickedBtn.why}</div>` : '') + `</div>`;
-    return mapHtml + `<div class="stage">${floatHtml}<div class="stage-top">${vilsHtml}</div>` +
+    return mapHtml + `<div class="stage">${tlHtml}${floatHtml}<div class="stage-top">${vilsHtml}</div>` +
       `<div class="pot-center"><span class="pot-pill">🪙 底池 ${h.pot} bb</span></div>` +
       `<div class="board-row">${bHtml}</div>${heroHtml}${window.renderVisualCue(h.cue)}</div>` + btnsHtml;
   }
